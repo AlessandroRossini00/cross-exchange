@@ -1,0 +1,31 @@
+cross-exchange/
+├── config/                        # file di configurazione client/server
+│   ├── client.properties         # host, porta TCP, timeout, ecc.
+│   └── server.properties         # porta TCP, porta UDP, pool size
+├── src/
+│   ├── client/                   # codice client
+│   │   ├── ClientMain.java       # main del client
+│   │   ├── CROSSClient.java      # logica di comunicazione e CLI
+│   │   └── CommandHandler.java   # parsing e gestione comandi CLI
+│   └── server/                   # codice server
+│       ├── ServerMain.java       # main del server
+│       ├── CROSSServer.java      # orchestrazione servizi
+│       ├── engine/               # core order book e matching
+│       │   ├── OrderBook.java    
+│       │   ├── MatchingEngine.java
+│       │   └── model/             # classi modello ordine
+│       │       ├── Order.java
+│       │       ├── LimitOrder.java
+│       │       ├── MarketOrder.java
+│       │       ├── StopOrder.java
+│       │       └── OrderType.java
+│       ├── network/              # comunicazione TCP/UDP
+│       │   ├── TcpServer.java    
+│       │   └── UdpNotifier.java  
+│       └── persistence/          # salvataggio/caricamento JSON
+│           ├── UserStore.java    
+│           └── OrderStore.java   
+├── shared/                       # classi condivise protocollo client–server
+│   ├── Request.java
+│   └── Response.java
+└── lib/                          # eventuali librerie esterne (.jar)
