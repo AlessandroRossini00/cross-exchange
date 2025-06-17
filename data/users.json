@@ -1,0 +1,9 @@
+[
+  {
+    "username": "testUser1750146245560",
+    "passwordHash": "af0426e71dd57c0fdf93f23f6f191a4aa0578ad7d71897e936746028b8ffd31d",
+    "loggedIn": false,
+    "udpAddress": "192.168.1.3",
+    "udpPort": 6000
+  }
+]

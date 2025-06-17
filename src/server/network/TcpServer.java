@@ -27,58 +27,78 @@ public class TcpServer {
         void cleanup(Socket client);
     }
 
-    private final int port;
-    private final ExecutorService pool;
-    private RequestHandler handler;
-    private CleanupHandler cleanupHandler;  // nuovo
+     private final int port;
+    private final int poolSize;
+    private volatile boolean running = false;
 
-    public TcpServer(int port, int threadPoolSize) {
+    private ServerSocket serverSocket;
+    private ExecutorService pool;
+
+    private RequestHandler requestHandler;
+    private CleanupHandler cleanupHandler;
+
+    public TcpServer(int port, int poolSize) {
         this.port = port;
-        this.pool = Executors.newFixedThreadPool(threadPoolSize);
+        this.poolSize = poolSize;
     }
 
-    public void setRequestHandler(RequestHandler handler) {
-        this.handler = handler;
+    public void setRequestHandler(RequestHandler h) {
+        this.requestHandler = h;
+    }
+    public void setCleanupHandler(CleanupHandler h) {
+        this.cleanupHandler = h;
     }
 
-    /** Imposta il callback che verrà chiamato nel finally di handleClient */
-    public void setCleanupHandler(CleanupHandler cleanupHandler) {
-        this.cleanupHandler = cleanupHandler;
-    }
-
+    /** Avvia il listener TCP e il thread‐pool */
     public void start() {
-        try (ServerSocket serverSocket = new ServerSocket(port)) {
-            System.out.println("TcpServer listening on port " + port);
-            while (true) {
+        running = true;
+        pool = Executors.newFixedThreadPool(poolSize);
+        try {
+            serverSocket = new ServerSocket(port);
+            while (running) {
                 Socket client = serverSocket.accept();
                 pool.submit(() -> handleClient(client));
             }
         } catch (IOException e) {
-            System.err.println("TcpServer error: " + e.getMessage());
+            if (running) {
+                System.err.println("TcpServer error: " + e.getMessage());
+            }
+        } finally {
+            stop();  // in caso di eccezione fuori dal loop
         }
     }
 
     private void handleClient(Socket client) {
-        try (
-            BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), "UTF-8"));
+        try(
+             BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), "UTF-8"));
             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(client.getOutputStream(), "UTF-8"))
         ) {
             String line;
             while ((line = in.readLine()) != null) {
                 Request req = JsonUtils.fromJson(line, Request.class);
-                handler.handle(client, req, out);
+                requestHandler.handle(client, req, out);
             }
         } catch (IOException e) {
             // Se si verifica un errore di I/O (compresa la chiusura inattesa), arriva qui
             System.err.println("Client connection closed or error: " + e.getMessage());
         } finally {
-            // Alla fine della connessione (normale o per errore), chiamiamo il cleanupHandler
             if (cleanupHandler != null) {
                 cleanupHandler.cleanup(client);
             }
-            try {
-                client.close();
-            } catch (IOException ignored) {}
+            try { client.close(); } catch (IOException ignored) {}
+        }
+    }
+
+    /** Ferma il server: chiude la ServerSocket e fa shutdown del pool */
+    public void stop() {
+        running = false;
+        // chiudo subito il listener per uscire dal accept()
+        if (serverSocket != null && !serverSocket.isClosed()) {
+            try { serverSocket.close(); }
+            catch (IOException e) { /* log se serve */ }
+        }
+        if (pool != null && !pool.isShutdown()) {
+            pool.shutdown();
         }
     }
 }

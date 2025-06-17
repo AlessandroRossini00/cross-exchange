@@ -14,10 +14,11 @@ import java.util.concurrent.locks.ReentrantLock;
  * Ogni Deque è FIFO per garantire “time priority” a parità di prezzo.
  */
 public class OrderBook {
-    private final NavigableMap<Integer, Deque<LimitOrder>> bids =
-        new TreeMap<>(Comparator.reverseOrder());
-    private final NavigableMap<Integer, Deque<LimitOrder>> asks =
+    private final TreeMap<Integer, Deque<LimitOrder>> bids =
+        new TreeMap<>(Collections.reverseOrder());
+    private final TreeMap<Integer, Deque<LimitOrder>> asks =
         new TreeMap<>();
+        
     private final ReentrantLock lock = new ReentrantLock();
 
     public OrderBook() { }

@@ -26,41 +26,49 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * TcpServer e UdpNotifier. Gestisce sessioni TCP e tutte le operazioni JSON.
  */
 public class CROSSServer {
-    private final ExchangeMatching engine;
+    private final ExchangeMatching exchangeMatching;
     private final UserStore userStore;
     private final OrderStore orderStore;
     private final OrderBook orderBook;
     private final TcpServer tcpServer;
     private final UdpNotifier notifier;
+    
 
     // StopOrder in attesa (thread-safe)
     private final List<StopOrder> stopOrdersBid = new CopyOnWriteArrayList<>();
     private final List<StopOrder> stopOrdersAsk = new CopyOnWriteArrayList<>();
 
     // Associazione Socket ↔ username (sessione)
-    private final Map<Socket, String> sessionUser = Collections.synchronizedMap(new HashMap<>());
+    private final Map<Socket, String> sessionUser = Collections.synchronizedMap(new HashMap<>()); // FORSE DA CAMBIARE
 
     // Ultimo prezzo di mercato (aggiornato ad ogni trade)
     private volatile int lastExecutionPrice = 0;
 
-    public CROSSServer(ExchangeMatching engine,
+    public CROSSServer(ExchangeMatching exchangeMatching,
                        UserStore userStore,
                        OrderStore orderStore,
                        OrderBook orderBook,
                        TcpServer tcpServer,
                        UdpNotifier notifier) {
-        this.engine = engine;
+        this.exchangeMatching = exchangeMatching;
         this.userStore = userStore;
         this.orderStore = orderStore;
         this.orderBook = orderBook;
         this.tcpServer = tcpServer;
         this.notifier = notifier;
 
-        // Registro il callback, che invoca handleRequest per ogni richiesta TCP
-        this.tcpServer.setRequestHandler(this::handleRequest);
-
-        // Registro il cleanupHandler: quando il client si disconnette, facciamo logout
-        this.tcpServer.setCleanupHandler(this::cleanupConnection);
+        this.tcpServer.setRequestHandler(new TcpServer.RequestHandler() {
+            @Override
+            public void handle(Socket client, Request req, BufferedWriter out) throws IOException {
+                handleRequest(client, req, out);
+            }
+        });
+        this.tcpServer.setCleanupHandler(new TcpServer.CleanupHandler() {
+            @Override
+            public void cleanup(Socket client) {
+                cleanupConnection(client);
+            }
+        });
     }
 
     /** Avvia il listener TCP (bloccante). */
@@ -241,19 +249,23 @@ public class CROSSServer {
         OrderType orderType = tipo.equalsIgnoreCase("bid") ? OrderType.BID : OrderType.ASK;
 
         LimitOrder order = new LimitOrder(username, orderType, size, price);
-        List<Trade> trades = engine.matchLimitOrder(order);
+        List<Trade> trades = exchangeMatching.matchLimitOrder(order);
 
-        // Salvo e invio notifiche
-        if (!trades.isEmpty()) {
-            orderStore.appendExecutedOrder(trades);
-            sendUdpNotification(trades);
-            lastExecutionPrice = engine.getLastMatchedPrice();
-            activateStopOrders(lastExecutionPrice);
-        }
+        if (trades.isEmpty()) {
+            // Non è stato eseguito nessun trade: è un LimitOrder pendente, lo registro nel book
+            orderBook.addLimitOrder(order);
+        } else {
+        // Almeno un trade: registro ed invio notifiche
+        orderStore.appendExecutedOrder(trades);
+        sendUdpNotification(trades);
+        lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
+        activateStopOrders(lastExecutionPrice);
+}
 
-        Map<String,Object> data = Map.of("orderId", order.getId());
-        Response resp = new Response(100, "", data);
-        sendResponse(out, resp);
+// Rispondo sempre con l’ID dell’ordine
+Map<String,Object> data = Map.of("orderId", order.getId());
+Response resp = new Response(100, "", data);
+sendResponse(out, resp);
     }
 
     private void handleInsertMarketOrder(Socket client, Map<String,Object> vals, BufferedWriter out) throws IOException {
@@ -269,7 +281,7 @@ public class CROSSServer {
         }
 
         MarketOrder mkt = new MarketOrder(username, orderType, size);
-        List<Trade> trades = engine.matchMarketOrder(mkt);
+        List<Trade> trades = exchangeMatching.matchMarketOrder(mkt);
         if (trades.isEmpty()) {
             sendResponse(out, new Response(-1, "market order could not be executed", null));
             return;
@@ -277,7 +289,7 @@ public class CROSSServer {
 
         orderStore.appendExecutedOrder(trades);
         sendUdpNotification(trades);
-        lastExecutionPrice = engine.getLastMatchedPrice();
+        lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
         activateStopOrders(lastExecutionPrice);
 
         sendResponse(out, new Response(100, "", Map.of("orderId", mkt.getId())));
@@ -430,7 +442,7 @@ public class CROSSServer {
         for (StopOrder so : stopOrdersBid) {
             if (currentPrice >= so.getStopPrice()) {
                 MarketOrder mkt = new MarketOrder(so.getOwnerUsername(), so.getType(), so.getSize());
-                List<Trade> trades = engine.matchMarketOrder(mkt);
+                List<Trade> trades = exchangeMatching.matchMarketOrder(mkt);
                 if (!trades.isEmpty()) {
                     orderStore.appendExecutedOrder(trades);
                     sendUdpNotification(trades);
@@ -455,7 +467,7 @@ public class CROSSServer {
         for (StopOrder so : stopOrdersAsk) {
             if (currentPrice <= so.getStopPrice()) {
                 MarketOrder mkt = new MarketOrder(so.getOwnerUsername(), so.getType(), so.getSize());
-                List<Trade> trades = engine.matchMarketOrder(mkt);
+                List<Trade> trades = exchangeMatching.matchMarketOrder(mkt);
                 if (!trades.isEmpty()) {
                     orderStore.appendExecutedOrder(trades);
                     sendUdpNotification(trades);

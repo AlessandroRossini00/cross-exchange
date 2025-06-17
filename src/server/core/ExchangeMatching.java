@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Matching engine: price/time priority per LimitOrder, immediate per MarketOrder.
+ * Matching exchangeMatching: price/time priority per LimitOrder, immediate per MarketOrder.
  * Tiene traccia di lastMatchedPrice per attivare eventuali StopOrder.
  */
 public class ExchangeMatching {
@@ -24,6 +24,17 @@ public class ExchangeMatching {
         return lastMatchedPrice;
     }
 
+    /*
+     * 1.	Inserimento di un LimitOrder
+	•	Il client manda un LimitOrder (tipo BID o ASK).
+	•	Il server chiama engine.matchLimitOrder(order).
+	•	L’engine prova a “far incontrare” il tuo order con i book opposti: se ad esempio è un BID, 
+    estrae dal book degli ASK i prezzi più bassi fino a saturare quantità e prezzo. Per ogni match genera un oggetto Trade.
+	•	Alla fine, l’engine restituisce la lista dei trades eseguiti (può essere vuota) e ha ridotto la size residua del tuo order di conseguenza.
+	•	Se la lista dei trades è vuota, significa che non c’era contropartita: il tuo order residuo va in book.
+	•	Se ci sono trades, hai eseguito subito parte (o tutto) dell’ordine, e l’eventuale residuo (se lo supporti) 
+    può andare comunque in book oppure puoi scartarlo.
+     */
     public List<Trade> matchLimitOrder(LimitOrder incoming) {
         List<Trade> trades = new ArrayList<>();
         int remainingSize = incoming.getSize();

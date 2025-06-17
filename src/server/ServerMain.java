@@ -7,7 +7,9 @@ import server.network.UdpNotifier;
 import server.persistence.OrderStore;
 import server.persistence.UserStore;
 
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.util.Properties;
 import java.util.concurrent.Executors;
@@ -21,7 +23,8 @@ public class ServerMain {
     public static void main(String[] args) {
         // 1) Carico configurazione
         Properties props = new Properties();
-        try (FileInputStream fis = new FileInputStream("config/server.properties")) {
+        File configFile = new File("config/server.properties");
+        try (FileReader fis = new FileReader(configFile)) {
             props.load(fis);
         } catch (IOException e) {
             System.err.println("Impossibile caricare config/server.properties: " + e.getMessage());
@@ -41,7 +44,7 @@ public class ServerMain {
 
         // 3) Creo ordine book e motore di matching
         OrderBook orderBook = new OrderBook();
-        ExchangeMatching engine = new ExchangeMatching(orderBook);
+        ExchangeMatching exchangeMatching = new ExchangeMatching(orderBook);
 
         // 4) Configuro servizi di rete
         TcpServer tcpServer = new TcpServer(tcpPort, threadPoolSize);
@@ -49,7 +52,7 @@ public class ServerMain {
 
         // 5) Creo il CROSSServer
         CROSSServer server = new CROSSServer(
-            engine,
+            exchangeMatching,
             userStore,
             orderStore,
             orderBook,
@@ -67,6 +70,25 @@ public class ServerMain {
                 System.err.println("Errore persistenza: " + e.getMessage());
             }
         }, persistInterval, persistInterval, TimeUnit.MINUTES);
+
+        // 7) Shutdown hook per chiusura pulita
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("Shutting down server...");
+            // Ferma il server TCP
+            tcpServer.stop();
+            // Ferma il scheduler
+            scheduler.shutdown();
+            try {
+                if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
+                    System.err.println("Scheduler did not terminate in time");
+                }
+                // Persistenza finale
+                userStore.saveUsers();
+                orderStore.saveHistory();
+            } catch (Exception e) {
+                System.err.println("Errore during shutdown: " + e.getMessage());
+            }
+        }));
 
         // 7) Avvio il listener TCP (bloccante) in questo thread
         System.out.println("Avvio CROSSServer (TCP port " + tcpPort + ")");
