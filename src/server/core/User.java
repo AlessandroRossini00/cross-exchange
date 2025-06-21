@@ -1,3 +1,4 @@
+// server/core/User.java
 package server.core;
 
 import java.io.UnsupportedEncodingException;

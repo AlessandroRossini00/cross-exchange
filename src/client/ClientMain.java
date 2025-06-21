@@ -1,3 +1,4 @@
+// client/ClientMain.java
 package client;
 
 import java.io.FileInputStream;
@@ -20,6 +21,6 @@ public class ClientMain {
         int udpPort = Integer.parseInt(props.getProperty("udpPort", "6000"));
 
         CROSSClient client = new CROSSClient(host, port, timeoutMillis, udpPort);
-        client.run();
+        client.runCli();
     }
 }

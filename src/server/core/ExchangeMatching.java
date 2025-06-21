@@ -1,3 +1,4 @@
+// server/core/ExchangeMatching.java
 package server.core;
 
 import server.core.order.LimitOrder;
@@ -9,50 +10,41 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Matching exchangeMatching: price/time priority per LimitOrder, immediate per MarketOrder.
- * Tiene traccia di lastMatchedPrice per attivare eventuali StopOrder.
+ * ExchangeMatching: gestisce il matching per LimitOrder e MarketOrder,
+ * seguendo price/time priority
+ * e mantiene lastMatchedPrice per attivare gli stop-order.
  */
 public class ExchangeMatching {
-    private final OrderBook orderBook;
+    private final LimitOrderBook limitBook;
     private int lastMatchedPrice = 0;
 
-    public ExchangeMatching(OrderBook orderBook) {
-        this.orderBook = orderBook;
+    public ExchangeMatching(LimitOrderBook limitBook) {
+        this.limitBook = limitBook;
     }
 
     public int getLastMatchedPrice() {
         return lastMatchedPrice;
     }
 
-    /*
-     * 1.	Inserimento di un LimitOrder
-	•	Il client manda un LimitOrder (tipo BID o ASK).
-	•	Il server chiama engine.matchLimitOrder(order).
-	•	L’engine prova a “far incontrare” il tuo order con i book opposti: se ad esempio è un BID, 
-    estrae dal book degli ASK i prezzi più bassi fino a saturare quantità e prezzo. Per ogni match genera un oggetto Trade.
-	•	Alla fine, l’engine restituisce la lista dei trades eseguiti (può essere vuota) e ha ridotto la size residua del tuo order di conseguenza.
-	•	Se la lista dei trades è vuota, significa che non c’era contropartita: il tuo order residuo va in book.
-	•	Se ci sono trades, hai eseguito subito parte (o tutto) dell’ordine, e l’eventuale residuo (se lo supporti) 
-    può andare comunque in book oppure puoi scartarlo.
+    /**
+     * Prova a matchare un LimitOrder contro il book opposto.
      */
     public List<Trade> matchLimitOrder(LimitOrder incoming) {
         List<Trade> trades = new ArrayList<>();
         int remainingSize = incoming.getSize();
 
         if (incoming.getType() == OrderType.BID) {
-            // ABBINO BID contro ASK finché askPrice <= incoming.price
             while (remainingSize > 0
-                && orderBook.hasAsks()
-                && orderBook.bestAskPrice() <= incoming.getPrice()) {
+                && limitBook.hasAsks()
+                && limitBook.bestAskPrice() <= incoming.getPrice()) {
 
-                LimitOrder bestAsk = orderBook.pollBestAskOrder();
+                LimitOrder bestAsk = limitBook.extractBestAsk();
                 if (bestAsk == null) break;
 
                 int askSize = bestAsk.getSize();
                 int tradeSize = Math.min(remainingSize, askSize);
                 int execPrice = bestAsk.getPrice();
 
-                // Creo Trade con ownerUsername di entrambi
                 Trade t = new Trade(
                     incoming.getId(),
                     bestAsk.getId(),
@@ -67,19 +59,18 @@ public class ExchangeMatching {
                 remainingSize -= tradeSize;
                 int askRemaining = askSize - tradeSize;
                 if (askRemaining > 0) {
-                    orderBook.reinsertRemaining(bestAsk, askRemaining);
+                    limitBook.reinsertRemaining(bestAsk, askRemaining);
                 }
             }
             if (remainingSize > 0) {
-                orderBook.reinsertRemaining(incoming, remainingSize);
+                limitBook.reinsertRemaining(incoming, remainingSize);
             }
         } else {
-            // ABBINO ASK contro BID finché bidPrice >= incoming.price
             while (remainingSize > 0
-                && orderBook.hasBids()
-                && orderBook.bestBidPrice() >= incoming.getPrice()) {
+                && limitBook.hasBids()
+                && limitBook.bestBidPrice() >= incoming.getPrice()) {
 
-                LimitOrder bestBid = orderBook.pollBestBidOrder();
+                LimitOrder bestBid = limitBook.extractBestBid();
                 if (bestBid == null) break;
 
                 int bidSize = bestBid.getSize();
@@ -100,26 +91,28 @@ public class ExchangeMatching {
                 remainingSize -= tradeSize;
                 int bidRemaining = bidSize - tradeSize;
                 if (bidRemaining > 0) {
-                    orderBook.reinsertRemaining(bestBid, bidRemaining);
+                    limitBook.reinsertRemaining(bestBid, bidRemaining);
                 }
             }
             if (remainingSize > 0) {
-                orderBook.reinsertRemaining(incoming, remainingSize);
+                limitBook.reinsertRemaining(incoming, remainingSize);
             }
         }
-
         return trades;
     }
 
+    /**
+     * Esegue un MarketOrder contro il book opposto immediatamente.
+     */
     public List<Trade> matchMarketOrder(MarketOrder mkt) {
         List<Trade> trades = new ArrayList<>();
         int remainingSize = mkt.getSize();
 
         if (mkt.getType() == OrderType.BID) {
-            if (!orderBook.hasAsks()) return trades;
+            if (!limitBook.hasAsks()) return trades;
 
-            while (remainingSize > 0 && orderBook.hasAsks()) {
-                LimitOrder bestAsk = orderBook.pollBestAskOrder();
+            while (remainingSize > 0 && limitBook.hasAsks()) {
+                LimitOrder bestAsk = limitBook.extractBestAsk();
                 if (bestAsk == null) break;
 
                 int askSize = bestAsk.getSize();
@@ -140,14 +133,14 @@ public class ExchangeMatching {
                 remainingSize -= tradeSize;
                 int askRemaining = askSize - tradeSize;
                 if (askRemaining > 0) {
-                    orderBook.reinsertRemaining(bestAsk, askRemaining);
+                    limitBook.reinsertRemaining(bestAsk, askRemaining);
                 }
             }
         } else {
-            if (!orderBook.hasBids()) return trades;
+            if (!limitBook.hasBids()) return trades;
 
-            while (remainingSize > 0 && orderBook.hasBids()) {
-                LimitOrder bestBid = orderBook.pollBestBidOrder();
+            while (remainingSize > 0 && limitBook.hasBids()) {
+                LimitOrder bestBid = limitBook.extractBestBid();
                 if (bestBid == null) break;
 
                 int bidSize = bestBid.getSize();
@@ -168,11 +161,10 @@ public class ExchangeMatching {
                 remainingSize -= tradeSize;
                 int bidRemaining = bidSize - tradeSize;
                 if (bidRemaining > 0) {
-                    orderBook.reinsertRemaining(bestBid, bidRemaining);
+                    limitBook.reinsertRemaining(bestBid, bidRemaining);
                 }
             }
         }
-
         return trades;
     }
 }

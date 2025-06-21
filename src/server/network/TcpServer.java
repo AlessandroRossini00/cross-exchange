@@ -1,3 +1,4 @@
+// server/network/TcpServer.java
 package server.network;
 
 import shared.JsonUtils;
@@ -14,9 +15,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Server TCP multithreaded con thread pool.
- * Ogni linea ricevuta la interpreta come JSON Request e la passa al handler.
- * Quando la connessione termina, invoca il cleanupHandler (se non nullo).
+ * Server TCP multithreaded con supporto a thread pool configurabile.
+ * Ogni connessione viene gestita da un thread, e ogni riga è un Request JSON.
  */
 public class TcpServer {
     public interface RequestHandler {
@@ -27,32 +27,31 @@ public class TcpServer {
         void cleanup(Socket client);
     }
 
-     private final int port;
-    private final int poolSize;
+    private final int port;
+    private final ExecutorService pool;
     private volatile boolean running = false;
 
     private ServerSocket serverSocket;
-    private ExecutorService pool;
-
     private RequestHandler requestHandler;
     private CleanupHandler cleanupHandler;
 
-    public TcpServer(int port, int poolSize) {
+    // Costruttore consigliato: ExecutorService esterno
+    public TcpServer(int port, ExecutorService executor) {
         this.port = port;
-        this.poolSize = poolSize;
+        this.pool = executor;
     }
 
     public void setRequestHandler(RequestHandler h) {
         this.requestHandler = h;
     }
+
     public void setCleanupHandler(CleanupHandler h) {
         this.cleanupHandler = h;
     }
 
-    /** Avvia il listener TCP e il thread‐pool */
+    /** Avvia il listener TCP e gestisce le connessioni */
     public void start() {
         running = true;
-        pool = Executors.newFixedThreadPool(poolSize);
         try {
             serverSocket = new ServerSocket(port);
             while (running) {
@@ -64,13 +63,13 @@ public class TcpServer {
                 System.err.println("TcpServer error: " + e.getMessage());
             }
         } finally {
-            stop();  // in caso di eccezione fuori dal loop
+            stop(); // per chiusura forzata
         }
     }
 
     private void handleClient(Socket client) {
-        try(
-             BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), "UTF-8"));
+        try (
+            BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), "UTF-8"));
             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(client.getOutputStream(), "UTF-8"))
         ) {
             String line;
@@ -79,7 +78,6 @@ public class TcpServer {
                 requestHandler.handle(client, req, out);
             }
         } catch (IOException e) {
-            // Se si verifica un errore di I/O (compresa la chiusura inattesa), arriva qui
             System.err.println("Client connection closed or error: " + e.getMessage());
         } finally {
             if (cleanupHandler != null) {
@@ -89,15 +87,13 @@ public class TcpServer {
         }
     }
 
-    /** Ferma il server: chiude la ServerSocket e fa shutdown del pool */
+    /** Ferma il server e chiude il pool */
     public void stop() {
         running = false;
-        // chiudo subito il listener per uscire dal accept()
         if (serverSocket != null && !serverSocket.isClosed()) {
-            try { serverSocket.close(); }
-            catch (IOException e) { /* log se serve */ }
+            try { serverSocket.close(); } catch (IOException ignored) {}
         }
-        if (pool != null && !pool.isShutdown()) {
+        if (!pool.isShutdown()) {
             pool.shutdown();
         }
     }

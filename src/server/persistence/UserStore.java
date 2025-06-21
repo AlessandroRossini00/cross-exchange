@@ -1,3 +1,4 @@
+// server/persistence/UserStore.java
 package server.persistence;
 
 import com.google.gson.Gson;
@@ -132,5 +133,11 @@ public class UserStore {
 
     public synchronized User getByUsername(String username) {
         return users.get(username);
+    }
+
+    /** Verifica se l’utente specificato è attualmente loggato. */
+    public synchronized boolean isLoggedIn(String username) {
+        User u = users.get(username);
+        return u != null && u.isLoggedIn();
     }
 }

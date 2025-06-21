@@ -1,3 +1,4 @@
+// server/core/Trade.java
 package server.core;
 
 /**

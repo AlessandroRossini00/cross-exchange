@@ -1,24 +1,24 @@
+// client/CROSSClient.java
 package client;
 
 import shared.JsonUtils;
-import shared.Request;
 import shared.Response;
+import shared.Request;
 
 import java.io.*;
 import java.net.*;
-import java.util.concurrent.*;
 import java.util.*;
+import java.util.concurrent.*;
 
 /**
- * Il client supporta sia la modalità interattiva (run), sia
- * API programmatiche per test (connect, register, login, etc.).
+ * CROSSClient unificato: gestisce CLI, richieste e notifiche UDP.
+ * Permette anche l'uso programmatico per test automatici.
  */
 public class CROSSClient {
     private final String host;
     private final int port;
     private final int timeoutMillis;
     private final int udpPort;
-    private final CommandHandler handler = new CommandHandler();
 
     private Socket tcpSocket;
     private BufferedReader inTcp;
@@ -34,24 +34,36 @@ public class CROSSClient {
         this.udpPort = udpPort;
     }
 
-    /**
-     * Apre connessioni TCP/UDP e prepara gli stream.
-     */
+    public void runCli() {
+        Scanner scanner = new Scanner(System.in);
+        printWelcome();
+        try {
+            connect();
+            while (true) {
+                System.out.print("> ");
+                String line = scanner.nextLine().trim();
+                if (line.equalsIgnoreCase("exit")) break;
+                parse(line);
+            }
+        } catch (IOException e) {
+            System.err.println("Communication error: " + e.getMessage());
+        } finally {
+            close();
+        }
+        scanner.close();
+    }
+
     public void connect() throws IOException {
         tcpSocket = new Socket(host, port);
         tcpSocket.setSoTimeout(timeoutMillis);
         inTcp = new BufferedReader(new InputStreamReader(tcpSocket.getInputStream(), "UTF-8"));
         outTcp = new BufferedWriter(new OutputStreamWriter(tcpSocket.getOutputStream(), "UTF-8"));
-        // UDP per notifiche
         udpSocket = new DatagramSocket(udpPort);
         keepListeningUdp = true;
         udpListener = Executors.newSingleThreadExecutor();
         udpListener.submit(this::listenUdp);
     }
 
-    /**
-     * Chiude connessioni e thread.
-     */
     public void close() {
         keepListeningUdp = false;
         if (udpSocket != null && !udpSocket.isClosed()) udpSocket.close();
@@ -61,99 +73,14 @@ public class CROSSClient {
         } catch (IOException ignored) {}
     }
 
-    /**
-     * Invio di un Request e attesa di Response.
-     */
-    private synchronized Response sendRequest(Request req) throws IOException {
-        outTcp.write(JsonUtils.toJson(req));
+    private synchronized Response sendRequest(String op, Map<String, Object> vals) throws IOException {
+        String json = JsonUtils.toJson(new Request(op, vals));
+        outTcp.write(json);
         outTcp.newLine();
         outTcp.flush();
         String respJson = inTcp.readLine();
         if (respJson == null) throw new IOException("Server closed connection");
         return JsonUtils.fromJson(respJson, Response.class);
-    }
-
-    // ==================== Metodi programmatici ====================
-
-    public Response register(String username, String password) throws IOException {
-        Map<String,Object> vals = new HashMap<>();
-        vals.put("username", username);
-        vals.put("password", password);
-        return sendRequest(new Request("register", vals));
-    }
-
-    public Response updateCredentials(String username, String oldPwd, String newPwd) throws IOException {
-        Map<String,Object> vals = new HashMap<>();
-        vals.put("username", username);
-        vals.put("old_password", oldPwd);
-        vals.put("new_password", newPwd);
-        return sendRequest(new Request("updateCredentials", vals));
-    }
-
-    public Response login(String username, String password) throws IOException {
-        Map<String,Object> vals = new HashMap<>();
-        vals.put("username", username);
-        vals.put("password", password);
-        vals.put("udpAddress", InetAddress.getLocalHost().getHostAddress());
-        vals.put("udpPort", udpPort);
-        return sendRequest(new Request("login", vals));
-    }
-
-    public Response logout(String username) throws IOException {
-        return sendRequest(new Request("logout", Map.of("username", username)));
-    }
-
-    public Response insertLimitOrder(String type, int size, int price) throws IOException {
-        Map<String,Object> vals = new HashMap<>();
-        vals.put("type", type);
-        vals.put("size", size);
-        vals.put("price", price);
-        return sendRequest(new Request("insertLimitOrder", vals));
-    }
-
-    public Response insertMarketOrder(String type, int size) throws IOException {
-        return sendRequest(new Request("insertMarketOrder", Map.of("type", type, "size", size)));
-    }
-
-    public Response insertStopOrder(String type, int size, int price) throws IOException {
-        Map<String,Object> vals = new HashMap<>();
-        vals.put("type", type);
-        vals.put("size", size);
-        vals.put("price", price);
-        return sendRequest(new Request("insertStopOrder", vals));
-    }
-
-    public Response cancelOrder(long orderId) throws IOException {
-        return sendRequest(new Request("cancelOrder", Map.of("orderId", orderId)));
-    }
-
-    public Response getPriceHistory(String month) throws IOException {
-        return sendRequest(new Request("getPriceHistory", Map.of("month", month)));
-    }
-
-    // =================================================================
-
-    /**
-     * Modalità interattiva: CLI + notifiche UDP.
-     */
-    public void run() {
-        handler.printWelcome();
-        try {
-            connect();
-            while (true) {
-                String line = handler.readCommand();
-                if (line == null) break;
-                Request req = handler.parse(line);
-                if (req == null) continue;
-                if ("exit".equals(req.getOperation())) break;
-                Response resp = sendRequest(req);
-                handler.printResponse(resp);
-            }
-        } catch (IOException e) {
-            System.err.println("Communication error: " + e.getMessage());
-        } finally {
-            close();
-        }
     }
 
     private void listenUdp() {
@@ -168,6 +95,155 @@ public class CROSSClient {
             } catch (IOException e) {
                 if (keepListeningUdp) System.err.println("UDP error: " + e.getMessage());
             }
+        }
+    }
+
+    public Response register(String username, String password) throws IOException {
+        return sendRequest("register", Map.of("username", username, "password", password));
+    }
+
+    public Response login(String username, String password) throws IOException {
+        return sendRequest("login", Map.of(
+            "username", username,
+            "password", password,
+            "udpAddress", InetAddress.getLocalHost().getHostAddress(),
+            "udpPort", udpPort
+        ));
+    }
+
+    public Response logout(String username) throws IOException {
+        return sendRequest("logout", Map.of("username", username));
+    }
+
+    public Response updateCredentials(String username, String oldPwd, String newPwd) throws IOException {
+        return sendRequest("updateCredentials", Map.of(
+            "username", username,
+            "old_password", oldPwd,
+            "new_password", newPwd
+        ));
+    }
+
+    public Response insertLimitOrder(String type, int size, int price) throws IOException {
+        return sendRequest("insertLimitOrder", Map.of(
+            "type", type,
+            "size", size,
+            "price", price
+        ));
+    }
+
+    public Response insertMarketOrder(String type, int size) throws IOException {
+        return sendRequest("insertMarketOrder", Map.of(
+            "type", type,
+            "size", size
+        ));
+    }
+
+    public Response insertStopOrder(String type, int size, int price) throws IOException {
+        return sendRequest("insertStopOrder", Map.of(
+            "type", type,
+            "size", size,
+            "price", price
+        ));
+    }
+
+    public Response cancelOrder(long orderId) throws IOException {
+        return sendRequest("cancelOrder", Map.of("orderId", orderId));
+    }
+
+    public Response getPriceHistory(String month) throws IOException {
+        return sendRequest("getPriceHistory", Map.of("month", month));
+    }
+
+    private void parse(String line) {
+        String[] parts = line.split("\\s+");
+        if (parts.length == 0) return;
+        String op = parts[0];
+
+        try {
+            switch (op) {
+                case "register" -> {
+                    if (parts.length < 3) {
+                        System.out.println("Uso: register <username> <password>"); return;
+                    }
+                    printResponse(register(parts[1], parts[2]));
+                }
+                case "login" -> {
+                    if (parts.length < 3) {
+                        System.out.println("Uso: login <username> <password>"); return;
+                    }
+                    printResponse(login(parts[1], parts[2]));
+                }
+                case "logout" -> {
+                    if (parts.length < 2) {
+                        System.out.println("Uso: logout <username>"); return;
+                    }
+                    printResponse(logout(parts[1]));
+                }
+                case "updateCredentials" -> {
+                    if (parts.length < 4) {
+                        System.out.println("Uso: updateCredentials <username> <old_password> <new_password>"); return;
+                    }
+                    printResponse(updateCredentials(parts[1], parts[2], parts[3]));
+                }
+                case "insertLimitOrder" -> {
+                    if (parts.length < 4) {
+                        System.out.println("Uso: insertLimitOrder <type> <size> <price>"); return;
+                    }
+                    printResponse(insertLimitOrder(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])));
+                }
+                case "insertMarketOrder" -> {
+                    if (parts.length < 3) {
+                        System.out.println("Uso: insertMarketOrder <type> <size>"); return;
+                    }
+                    printResponse(insertMarketOrder(parts[1], Integer.parseInt(parts[2])));
+                }
+                case "insertStopOrder" -> {
+                    if (parts.length < 4) {
+                        System.out.println("Uso: insertStopOrder <type> <size> <price>"); return;
+                    }
+                    printResponse(insertStopOrder(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])));
+                }
+                case "cancelOrder" -> {
+                    if (parts.length < 2) {
+                        System.out.println("Uso: cancelOrder <orderId>"); return;
+                    }
+                    printResponse(cancelOrder(Long.parseLong(parts[1])));
+                }
+                case "getPriceHistory" -> {
+                    if (parts.length < 2) {
+                        System.out.println("Uso: getPriceHistory <MMYYYY>"); return;
+                    }
+                    printResponse(getPriceHistory(parts[1]));
+                }
+                default -> System.out.println("Comando sconosciuto: " + op);
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("Errore di parsing: numero non valido.");
+        } catch (IOException e) {
+            System.err.println("Errore di comunicazione: " + e.getMessage());
+        }
+    }
+
+    private void printWelcome() {
+        System.out.println("=== Benvenuto in CROSS CLI ===");
+        System.out.println("Comandi:");
+        System.out.println("  register <username> <password>");
+        System.out.println("  updateCredentials <username> <old_password> <new_password>");
+        System.out.println("  login <username> <password>");
+        System.out.println("  logout <username>");
+        System.out.println("  insertLimitOrder <type> <size> <price>");
+        System.out.println("  insertMarketOrder <type> <size>");
+        System.out.println("  insertStopOrder <type> <size> <price>");
+        System.out.println("  cancelOrder <orderId>");
+        System.out.println("  getPriceHistory <MMYYYY>");
+        System.out.println("  exit");
+    }
+
+    private void printResponse(Response resp) {
+        if (resp == null) return;
+        System.out.println("[" + resp.getResponse() + "] " + resp.getErrorMessage());
+        if (resp.getData() != null) {
+            System.out.println("Dati: " + resp.getData());
         }
     }
 }

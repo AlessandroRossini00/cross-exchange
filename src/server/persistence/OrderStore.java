@@ -1,3 +1,4 @@
+// server/persistence/OrderStore.java
 package server.persistence;
 
 import com.google.gson.Gson;
@@ -121,5 +122,10 @@ public class OrderStore {
         public int getClose() { return close; }
         public int getHigh()  { return high; }
         public int getLow()   { return low; }
+    }
+
+    // usato per test
+    public synchronized List<Trade> getTrades() {
+        return new ArrayList<>(trades);
     }
 }
