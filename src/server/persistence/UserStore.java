@@ -15,13 +15,13 @@ import java.util.*;
 
 /**
  * Gestisce utenti: register, login, logout, updateCredentials.
- * Ora ritorna codici più precisi per login e change password.
  */
 public class UserStore {
     private static final String USER_FILE = "data/users.json";
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final Map<String, User> users = new HashMap<>();
 
+    /** Carica gli utenti dal file JSON alla mappa in memoria */
     public void loadUsers() {
         File file = new File(USER_FILE);
         if (!file.exists()) return;
@@ -39,6 +39,7 @@ public class UserStore {
         }
     }
 
+     /** Salva gli utenti da memoria al file JSON */
     public void saveUsers() {
         File dir = new File("data");
         if (!dir.exists()) dir.mkdirs();
@@ -51,34 +52,42 @@ public class UserStore {
         }
     }
 
-    /** Registra un nuovo utente se username univoco e password non vuota. */
+     /**
+     * Registra un nuovo utente se:
+     * username non esiste già
+     * password non è nulla o vuota
+     */
     public synchronized boolean registerUser(String username, String password) {
         if (username == null || username.isEmpty() ||
             password == null || password.isEmpty()) {
-            return false; // password non valida o username vuoto
+            return false;
         }
-        if (users.containsKey(username)) return false; // username già preso
+        if (users.containsKey(username)) 
+            return false;
         User u = new User(username, password);
         users.put(username, u);
         return true;
     }
 
     /**
-     * Effettua il login:
-     * @return  100 = OK,
-     *          101 = username/pw mismatch OR utente inesistente,
-     *          102 = utente già loggato,
-     *          103 = altri errori
+     * Login utente: controlla esistenza, password corretta, e stato loggato.
+     * Aggiorna anche indirizzo e porta UDP.
+     * Codici di ritorno:
+     * 100 = OK
+     * 101 = credenziali errate o utente non esistente
+     * 102 = già loggato
      */
-    public synchronized int loginUser(String username, String password,
-                                      String udpAddress, int udpPort) {
+    public synchronized int loginUser(
+        String username, String password,
+        String udpAddress, int udpPort
+    ) {
         User u = users.get(username);
-        if (u == null) return 101;               // utente inesistente
-        if (!u.getPasswordHash().equals(User.hashPassword(password))) {
-            return 101;                          // password sbagliata
+        if (u == null) return 101;
+        if (!u.getPassword().equals(password)) {
+            return 101;
         }
-        if (u.isLoggedIn()) return 102;          // già loggato
-        // OK: aggiorno stato e UDP info
+        if (u.isLoggedIn()) 
+            return 102;
         u.setLoggedIn(true);
         u.setUdpAddress(udpAddress);
         u.setUdpPort(udpPort);
@@ -86,48 +95,52 @@ public class UserStore {
     }
 
     /**
-     * Effettua il logout:
-     * @return  100 = OK,
-     *          101 = utente inesistente o non loggato,
-     *          102 = altri errori
+     * Logout utente. Solo se esiste e risulta loggato.
+     * 100 = OK
+     * 101 = utente non esiste o non loggato
      */
     public synchronized int logoutUser(String username) {
         User u = users.get(username);
-        if (u == null || !u.isLoggedIn()) return 101;
+        if (u == null || !u.isLoggedIn()) 
+            return 101;
         u.setLoggedIn(false);
         return 100;
     }
 
     /**
-     * Aggiorna la password di un utente non loggato:
-     * @return  100 = OK,
-     *          101 = newPassword invalida (vuota),
-     *          102 = utente inesistente o oldPassword sbagliata,
-     *          103 = newPassword uguale a old,
-     *          104 = utente attualmente loggato,
-     *          105 = altro errore
+     * Cambio password possibile solo se:
+     * utente non è loggato
+     * oldPassword è corretta
+     * newPassword è diversa e non vuota
+     * Codici di ritorno:
+     * 100 = OK
+     * 101 = newPassword non valida
+     * 102 = utente non esiste o oldPassword errata
+     * 103 = new uguale a old
+     * 104 = utente loggato
      */
-    public synchronized int updateCredentials(String username,
-                                              String oldPassword,
-                                              String newPassword) {
+    public synchronized int updateCredentials(
+        String username,
+        String oldPassword,
+        String newPassword
+    ) {
         User u = users.get(username);
         if (newPassword == null || newPassword.isEmpty()) {
-            return 101;  // newPassword invalida
+            return 101;
         }
         if (u == null) {
-            return 102;  // utente non esiste
+            return 102;
         }
         if (u.isLoggedIn()) {
-            return 104;  // l'utente è loggato, non può cambiare password
+            return 104;
         }
-        if (!u.getPasswordHash().equals(User.hashPassword(oldPassword))) {
-            return 102;  // mismatch oldPassword
+        if (!u.getPassword().equals(oldPassword)) {
+            return 102;
         }
         if (oldPassword.equals(newPassword)) {
-            return 103;  // new = old
+            return 103;
         }
-        // OK: aggiorno
-        u.setPasswordHash(User.hashPassword(newPassword));
+        u.setPassword(newPassword);
         return 100;
     }
 
@@ -135,7 +148,6 @@ public class UserStore {
         return users.get(username);
     }
 
-    /** Verifica se l’utente specificato è attualmente loggato. */
     public synchronized boolean isLoggedIn(String username) {
         User u = users.get(username);
         return u != null && u.isLoggedIn();

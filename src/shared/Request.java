@@ -5,15 +5,13 @@ import java.util.Map;
 
 /**
  * Rappresenta la richiesta JSON inviata dal client al server.
- * Contiene:
- *   - operation: nome dell’operazione (“register”, “login”, “insertLimitOrder”, ecc.)
- *   - values: mappa dei parametri specifici (username, password, size, price, ecc.)
+ * 
+ * @param operation -> nome dell’operazione (“register”, “login”, “insertLimitOrder”, ecc.)
+ * @param values -> mappa dei parametri specifici (username, password, size, price, ecc.)
  */
 public class Request {
     private String operation;
     private Map<String, Object> values;
-
-    public Request() { }
 
     public Request(String operation, Map<String, Object> values) {
         this.operation = operation;

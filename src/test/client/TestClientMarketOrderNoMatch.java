@@ -2,7 +2,7 @@ package test.client;
 
 import client.CROSSClient;
 import shared.Response;
-// TEST PASSATO
+
 public class TestClientMarketOrderNoMatch {
     public static void main(String[] args) {
         System.out.println("=== TEST MarketOrder senza controparti ===");

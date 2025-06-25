@@ -1,1 +1,15 @@
 Ho testato su 2 terminali diversi che le notifiche udp vengano inviate in modo corretto ai 2 client che hanno fatto la transazione.
+
+java -cp "bin:lib/*" server.ServerMain
+
+
+
+
+SPIEGAZIONI :
+
+            while (true) {
+                System.out.print("> ");
+                String line = scanner.nextLine().trim();
+                if (line.equalsIgnoreCase("exit")) break;
+                parse(line);
+            }

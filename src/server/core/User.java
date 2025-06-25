@@ -1,25 +1,21 @@
 // server/core/User.java
 package server.core;
 
-import java.io.UnsupportedEncodingException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-
 /**
- * Rappresenta un utente registrato su CROSS, con hashing della password.
+ * Rappresenta un utente registrato su CROSS
  */
 public class User {
     private String username;
-    private String passwordHash;
+    private String password;
     private boolean loggedIn;
-    private String udpAddress;  // indirizzo per notifiche UDP
-    private int udpPort;        // porta per notifiche UDP
+    private String udpAddress;
+    private int udpPort;
 
     public User() { }
 
     public User(String username, String password) {
         this.username = username;
-        this.passwordHash = hashPassword(password);
+        this.password = password;
         this.loggedIn = false;
         this.udpAddress = null;
         this.udpPort = -1;
@@ -29,12 +25,12 @@ public class User {
         return username;
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
+    public String getPassword() {
+        return password;
     }
 
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
+    public void setPassword(String password){
+        this.password = password;
     }
 
     public boolean isLoggedIn() {
@@ -59,20 +55,6 @@ public class User {
 
     public void setUdpPort(int udpPort) {
         this.udpPort = udpPort;
-    }
-
-    public static String hashPassword(String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(password.getBytes("UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            for (byte b : digest) {
-                sb.append(String.format("%02x", b));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException | UnsupportedEncodingException e) {
-            throw new RuntimeException("Errore hashing password", e);
-        }
     }
 
     @Override

@@ -4,7 +4,7 @@ import client.CROSSClient;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.concurrent.*;
-// TEST SUPERATO
+// TODO controllare se Callable va bene
 /**
  * Verifica che più StopOrder si attivino in modo sicuro e simultaneo
  * senza perdita o inconsistenza di stato.
@@ -13,29 +13,33 @@ public class TestConcurrentStopOrderActivation {
     private static final int NUM_USERS = 20;
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST StopOrder attivazione concorrente (Executor) ===");
+        System.out.println("=== TEST StopOrder attivazione concorrente ===");
 
         ExecutorService executor = Executors.newFixedThreadPool(NUM_USERS);
         List<Future<Boolean>> futures = new ArrayList<>();
 
         for (int i = 0; i < NUM_USERS; i++) {
             final int id = i;
-            futures.add(executor.submit(() -> {
-                try {
-                    int udpPort = 6100 + id;
-                    String username = "stop" + id;
-                    CROSSClient client = new CROSSClient("localhost", 5100, 3000, udpPort);
-                    client.connect();
-                    client.register(username, "x");
-                    client.login(username, "x");
-                    client.insertStopOrder("bid", 1, 5000);
-                    Thread.sleep(1000); // Attende l'attivazione
-                    client.close();
-                    System.out.println("✔ [" + username + "] StopOrder inviato");
-                    return true;
-                } catch (Exception e) {
-                    System.err.println("✘ Errore [" + id + "]: " + e.getMessage());
-                    return false;
+            futures.add(executor.submit(new Callable<Boolean>() {
+                @Override
+                public Boolean call() {
+                    try {
+                        int udpPort = 6100 + id;
+                        String username = "stop" + id;
+                        CROSSClient client = new CROSSClient("localhost", 5100, 3000, udpPort);
+                        client.connect();
+                        client.register(username, "x");
+                        client.login(username, "x");
+                        client.insertStopOrder("bid", 1, 5000);
+                        // Attende l'attivazione
+                        Thread.sleep(1000); 
+                        client.close();
+                        System.out.println("✔ [" + username + "] StopOrder inviato");
+                        return true;
+                    } catch (Exception e) {
+                        System.err.println("✘ Errore [" + id + "]: " + e.getMessage());
+                        return false;
+                    }
                 }
             }));
         }

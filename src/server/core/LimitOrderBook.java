@@ -5,109 +5,100 @@ import server.core.order.LimitOrder;
 import server.core.order.OrderType;
 
 import java.util.*;
-import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Mantiene due mappe ordinate:
- * - bids: prezzi (chiavi) in ordine decrescente → Deque<LimitOrder>
- * - asks: prezzi (chiavi) in ordine crescente  → Deque<LimitOrder>
- *
- * Ogni Deque è FIFO per garantire “time priority” a parità di prezzo.
+ * bids: offerte di acquisto (prezzi decrescenti), ogni prezzo ha una coda FIFO di ordini
+ * asks: offerte di vendita (prezzi crescenti), ogni prezzo ha una coda FIFO di ordini
  */
 public class LimitOrderBook implements OrderBook<LimitOrder> {
+
+    // Offerte di acquisto: prezzo decrescente (priorità ai prezzi più alti)
     private final TreeMap<Integer, Deque<LimitOrder>> bids = new TreeMap<>(Collections.reverseOrder());
+
+    // Offerte di vendita: prezzo crescente (priorità ai prezzi più bassi)
     private final TreeMap<Integer, Deque<LimitOrder>> asks = new TreeMap<>();
-    private final ReentrantLock lock = new ReentrantLock();
 
     public LimitOrderBook() { }
 
-    public boolean hasAsks() {
-        lock.lock();
-        try {
-            return !asks.isEmpty();
-        } finally {
-            lock.unlock();
-        }
+    /**
+     * Ritorna true se ci sono ordini di vendita attivi.
+     */
+    public synchronized boolean hasAsks() {
+        return !asks.isEmpty();
     }
 
-    public boolean hasBids() {
-        lock.lock();
-        try {
-            return !bids.isEmpty();
-        } finally {
-            lock.unlock();
-        }
+    /**
+     * Ritorna true se ci sono ordini di acquisto attivi.
+     */
+    public synchronized boolean hasBids() {
+        return !bids.isEmpty();
     }
 
-    public Integer bestAskPrice() {
-        lock.lock();
-        try {
-            return asks.isEmpty() ? null : asks.firstKey();
-        } finally {
-            lock.unlock();
-        }
+    /**
+     * Ritorna il miglior prezzo ASK (più basso), oppure null se vuoto.
+     */
+    public synchronized Integer bestAskPrice() {
+        return asks.isEmpty() ? null : asks.firstKey();
     }
 
-    public Integer bestBidPrice() {
-        lock.lock();
-        try {
-            return bids.isEmpty() ? null : bids.firstKey();
-        } finally {
-            lock.unlock();
-        }
+    /**
+     * Ritorna il miglior prezzo BID (più alto), oppure null se vuoto.
+     */
+    public synchronized Integer bestBidPrice() {
+        return bids.isEmpty() ? null : bids.firstKey();
     }
 
+    /**
+     * Inserisce un nuovo LimitOrder nel book, in coda FIFO per quel livello di prezzo.
+     */
     @Override
-    public void add(LimitOrder order) {
-        lock.lock();
-        try {
-            Map<Integer, Deque<LimitOrder>> target =
-                (order.getType() == OrderType.BID ? bids : asks);
-            Deque<LimitOrder> queue = target.computeIfAbsent(order.getPrice(), p -> new ArrayDeque<>());
-            queue.addLast(order);
-        } finally {
-            lock.unlock();
+    public synchronized void add(LimitOrder order) {
+        Map<Integer, Deque<LimitOrder>> target =
+            (order.getType() == OrderType.BID ? bids : asks);
+
+        int price = order.getPrice();
+
+        // Se la chiave non è presente, creo una nuova coda
+        if (!target.containsKey(price)) {
+            target.put(price, new ArrayDeque<LimitOrder>());
         }
+
+        Deque<LimitOrder> queue = target.get(price);
+        queue.addLast(order);
     }
 
     /**
-     * Preleva e rimuove il LimitOrder più vecchio al miglior livello ASK.
+     * Estrae e rimuove l'ordine ASK più vecchio al miglior prezzo.
+     * Se la coda a quel prezzo è vuota, rimuove la voce dalla mappa.
      */
-    public LimitOrder extractBestAsk() {
-        lock.lock();
-        try {
-            if (asks.isEmpty()) return null;
-            int price = asks.firstKey();
-            Deque<LimitOrder> queue = asks.get(price);
-            LimitOrder head = queue.pollFirst();
-            if (queue.isEmpty()) asks.remove(price);
-            return head;
-        } finally {
-            lock.unlock();
-        }
+    public synchronized LimitOrder extractBestAsk() {
+        if (asks.isEmpty()) return null;
+        int price = asks.firstKey();
+        Deque<LimitOrder> queue = asks.get(price);
+        LimitOrder head = queue.pollFirst();
+        if (queue.isEmpty()) asks.remove(price);
+        return head;
     }
 
     /**
-     * Preleva e rimuove il LimitOrder più vecchio al miglior livello BID.
+     * Estrae e rimuove l'ordine BID più vecchio al miglior prezzo.
+     * Se la coda a quel prezzo è vuota, rimuove la voce dalla mappa.
      */
-    public LimitOrder extractBestBid() {
-        lock.lock();
-        try {
-            if (bids.isEmpty()) return null;
-            int price = bids.firstKey();
-            Deque<LimitOrder> queue = bids.get(price);
-            LimitOrder head = queue.pollFirst();
-            if (queue.isEmpty()) bids.remove(price);
-            return head;
-        } finally {
-            lock.unlock();
-        }
+    public synchronized LimitOrder extractBestBid() {
+        if (bids.isEmpty()) return null;
+        int price = bids.firstKey();
+        Deque<LimitOrder> queue = bids.get(price);
+        LimitOrder head = queue.pollFirst();
+        if (queue.isEmpty()) bids.remove(price);
+        return head;
     }
 
     /**
-     * Reinserisce un residuo di LimitOrder allo stesso livello di prezzo, in coda.
+     * In caso di esecuzione parziale di un ordine, reinserisce il residuo come nuovo ordine.
+     * Il residuo viene posto in coda allo stesso livello di prezzo.
      */
-    public void reinsertRemaining(LimitOrder original, int remainingSize) {
+    public synchronized void reinsertRemaining(LimitOrder original, int remainingSize) {
         LimitOrder remainder = new LimitOrder(
             original.getOwnerUsername(),
             original.getType(),
@@ -117,41 +108,44 @@ public class LimitOrderBook implements OrderBook<LimitOrder> {
         add(remainder);
     }
 
+    /**
+     * Cancella un ordine specifico dato il suo ID e l'username del proprietario.
+     * Cerca prima nei BID e poi negli ASK. Se trovato, lo rimuove.
+     * 
+     * @return true se l'ordine è stato trovato e cancellato, false altrimenti.
+     */
     @Override
-    public boolean cancel(long orderId, String username) {
-        lock.lock();
-        try {
-            // Scorro bids
-            for (Iterator<Map.Entry<Integer, Deque<LimitOrder>>> it = bids.entrySet().iterator(); it.hasNext(); ) {
-                Map.Entry<Integer, Deque<LimitOrder>> entry = it.next();
-                Deque<LimitOrder> queue = entry.getValue();
-                Iterator<LimitOrder> qit = queue.iterator();
-                while (qit.hasNext()) {
-                    LimitOrder o = qit.next();
-                    if (o.getId() == orderId && o.getOwnerUsername().equals(username)) {
-                        qit.remove();
-                        if (queue.isEmpty()) it.remove();
-                        return true;
-                    }
+    public synchronized boolean cancel(long orderId, String username) {
+        // Cerca nei BID
+        for (Iterator<Map.Entry<Integer, Deque<LimitOrder>>> it = bids.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Deque<LimitOrder>> entry = it.next();
+            Deque<LimitOrder> queue = entry.getValue();
+            Iterator<LimitOrder> qit = queue.iterator();
+            while (qit.hasNext()) {
+                LimitOrder o = qit.next();
+                if (o.getId() == orderId && o.getOwnerUsername().equals(username)) {
+                    qit.remove();
+                    if (queue.isEmpty()) it.remove();
+                    return true;
                 }
             }
-            // Scorro asks
-            for (Iterator<Map.Entry<Integer, Deque<LimitOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
-                Map.Entry<Integer, Deque<LimitOrder>> entry = it.next();
-                Deque<LimitOrder> queue = entry.getValue();
-                Iterator<LimitOrder> qit = queue.iterator();
-                while (qit.hasNext()) {
-                    LimitOrder o = qit.next();
-                    if (o.getId() == orderId && o.getOwnerUsername().equals(username)) {
-                        qit.remove();
-                        if (queue.isEmpty()) it.remove();
-                        return true;
-                    }
-                }
-            }
-            return false;
-        } finally {
-            lock.unlock();
         }
+
+        // Cerca negli ASK
+        for (Iterator<Map.Entry<Integer, Deque<LimitOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Deque<LimitOrder>> entry = it.next();
+            Deque<LimitOrder> queue = entry.getValue();
+            Iterator<LimitOrder> qit = queue.iterator();
+            while (qit.hasNext()) {
+                LimitOrder o = qit.next();
+                if (o.getId() == orderId && o.getOwnerUsername().equals(username)) {
+                    qit.remove();
+                    if (queue.isEmpty()) it.remove();
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

@@ -18,11 +18,11 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Entry point del server. Carica la config, inizializza componenti e avvia CROSSServer.
+ * Carica la config, inizializza componenti e avvia CROSSServer.
  */
 public class ServerMain {
     public static void main(String[] args) {
-        // 1) Carico configurazione
+        // Carico configurazione
         Properties props = new Properties();
         File configFile = new File("config/server.properties");
         try (FileReader reader = new FileReader(configFile)) {
@@ -36,22 +36,22 @@ public class ServerMain {
         int threadPoolSize   = Integer.parseInt(props.getProperty("threadPoolSize", "10"));
         int persistInterval  = Integer.parseInt(props.getProperty("persistIntervalMinutes", "5"));
 
-        // 2) Inizializzo store e carico dati da disco
+        // Inizializzo store e carico dati da disco
         UserStore userStore   = new UserStore();
         userStore.loadUsers();
 
         OrderStore orderStore = new OrderStore();
         orderStore.loadHistory();
 
-        // 3) Creo LimitOrderBook e motore di matching
+        // Creo LimitOrderBook e motore di matching
         LimitOrderBook limitBook = new LimitOrderBook();
         ExchangeMatching exchangeMatching = new ExchangeMatching(limitBook);
 
-        // 4) Configuro servizi di rete
+        // Configuro servizi di rete
         TcpServer tcpServer = new TcpServer(tcpPort, Executors.newFixedThreadPool(threadPoolSize));
         UdpNotifier udpNotifier = new UdpNotifier(userStore);
 
-        // 5) Creo e avvio CROSSServer
+        // Creo e avvio CROSSServer
         CROSSServer server = new CROSSServer(
             exchangeMatching,
             limitBook,
@@ -61,7 +61,7 @@ public class ServerMain {
             udpNotifier
         );
 
-        // 6) Scheduling persistenza periodica
+        // Scheduling persistenza periodica
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         scheduler.scheduleAtFixedRate(() -> {
             try {
@@ -72,7 +72,7 @@ public class ServerMain {
             }
         }, persistInterval, persistInterval, TimeUnit.MINUTES);
 
-        // 7) Shutdown hook per chiusura pulita
+        // Shutdown per chiusura pulita
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("Shutting down server...");
             // Ferma il server TCP
@@ -91,7 +91,7 @@ public class ServerMain {
             }
         }));
 
-        // 8) Avvio il listener TCP (bloccante)
+        // Avvio il server TCP (bloccante)
         System.out.println("Avvio CROSSServer (TCP port " + tcpPort + ")");
         server.start();
     }

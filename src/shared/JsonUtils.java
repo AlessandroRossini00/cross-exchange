@@ -14,7 +14,7 @@ public class JsonUtils {
     /**
      * Converte un oggetto Java (es. Request o Response) in una stringa JSON.
      *
-     * @param obj l'oggetto da serializzare
+     * @param obj -> l'oggetto da serializzare
      * @return JSON corrispondente
      */
     public static String toJson(Object obj) {
@@ -24,9 +24,8 @@ public class JsonUtils {
     /**
      * Deserializza una stringa JSON in un oggetto della classe indicata.
      *
-     * @param json  la stringa JSON
-     * @param clazz la classe di destinazione (Request.class o Response.class)
-     * @param <T>   tipo di ritorno
+     * @param json  -> la stringa JSON
+     * @param clazz -> la classe di destinazione (Request.class o Response.class)
      * @return istanza di tipo T deserializzata da json
      * @throws JsonSyntaxException se il JSON non corrisponde al tipo
      */
@@ -37,7 +36,7 @@ public class JsonUtils {
     /**
      * Deserializza una stringa JSON in una Request.
      *
-     * @param json la stringa JSON che rappresenta una Request
+     * @param json -> la stringa JSON che rappresenta una Request
      * @return oggetto Request
      * @throws JsonSyntaxException se il JSON non è valido
      */
@@ -48,7 +47,7 @@ public class JsonUtils {
     /**
      * Deserializza una stringa JSON in una Response.
      *
-     * @param json la stringa JSON che rappresenta una Response
+     * @param json -> la stringa JSON che rappresenta una Response
      * @return oggetto Response
      * @throws JsonSyntaxException se il JSON non è valido
      */

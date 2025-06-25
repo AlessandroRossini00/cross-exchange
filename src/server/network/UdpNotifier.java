@@ -17,16 +17,17 @@ import server.persistence.UserStore;
 import shared.JsonUtils;
 
 /**
- * Invia notifiche UDP unicast (best-effort) al client usando l'IP e la porta registrati in User.
+ * Invia notifiche asincrone via UDP ai client
+ * utilizzando indirizzo e porta registrati nella sessione utente.
  */
 public class UdpNotifier {
-        private final UserStore userStore;
+    private final UserStore userStore;
     public UdpNotifier(UserStore userStore) {
         this.userStore = userStore;
     }
 
     /**
-     * Invia la stringa JSON msg al client u (che contiene IP e porta).
+     * Invia un messaggio JSON a un singolo utente tramite UDP.
      */
     public void notify(User u, String msg) {
         if (u.getUdpAddress() == null) return;
@@ -42,40 +43,44 @@ public class UdpNotifier {
         }
     }
 
+    /**
+     * Invia una notifica aggregata a tutti gli utenti coinvolti nei Trade.
+     */
     public void notifyMultiple(List<Trade> trades, String orderType) {
-    if (trades.isEmpty()) return;
-    List<Map<String,Object>> payloadList = new ArrayList<>();
-    for (Trade t : trades) {
-        payloadList.add(createMapForTrade(t.getBuyOrderId(), "bid", t, orderType));
-        payloadList.add(createMapForTrade(t.getSellOrderId(),"ask", t, orderType));
-    }
-    Map<String,Object> notif = Map.of(
-        "notification", "closedTrades",
-        "trades",       payloadList
-    );
-    String json = JsonUtils.toJson(notif);
-
-    Set<String> seen = new HashSet<>();
-    for (Trade t : trades) {
-        String buyer = t.getBuyerUsername();
-        if (seen.add(buyer)) {
-            notify(userStore.getByUsername(buyer), json);
+        if (trades.isEmpty()) 
+            return;
+        List<Map<String,Object>> payloadList = new ArrayList<>();
+        for (Trade t : trades) {
+            payloadList.add(createMapForTrade(t.getBuyOrderId(), "bid", t, orderType));
+            payloadList.add(createMapForTrade(t.getSellOrderId(),"ask", t, orderType));
         }
-        String seller = t.getSellerUsername();
-        if (seen.add(seller)) {
-            notify(userStore.getByUsername(seller), json);
+        Map<String,Object> notif = Map.of(
+            "notification", "closedTrades",
+            "trades",       payloadList
+        );
+        String json = JsonUtils.toJson(notif);
+
+        Set<String> seen = new HashSet<>();
+        for (Trade t : trades) {
+            String buyer = t.getBuyerUsername();
+            if (seen.add(buyer)) {
+                notify(userStore.getByUsername(buyer), json);
+            }
+            String seller = t.getSellerUsername();
+            if (seen.add(seller)) {
+                notify(userStore.getByUsername(seller), json);
+            }
         }
     }
-}
 
-private Map<String,Object> createMapForTrade(long orderId, String type, Trade t, String orderType) {
-    return Map.of(
-        "orderId",   orderId,
-        "type",      type,
-        "orderType", orderType,
-        "size",      t.getSize(),
-        "price",     t.getPrice(),
-        "timestamp", t.getTimestamp()
-    );
-}
+    private Map<String,Object> createMapForTrade(long orderId, String type, Trade t, String orderType) {
+        return Map.of(
+            "orderId",   orderId,
+            "type",      type,
+            "orderType", orderType,
+            "size",      t.getSize(),
+            "price",     t.getPrice(),
+            "timestamp", t.getTimestamp()
+        );
+    }
 }

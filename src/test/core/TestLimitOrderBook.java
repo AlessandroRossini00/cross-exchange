@@ -5,68 +5,80 @@ import server.core.order.LimitOrder;
 import server.core.order.OrderType;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-// TEST SUPERATO
+// TODO modificare qualche pezzo di codice
 /**
- * Test completo per LimitOrderBook.
  * Verifica inserimento, estrazione, priorità, cancellazione e thread safety.
  */
 public class TestLimitOrderBook {
     private static LimitOrderBook book;
 
+    private static void setup() {
+        book = new LimitOrderBook();
+    }
+
+    private static void sleep(int ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
+    }
+
+    private static void print(String label, boolean result) {
+        if (result) System.out.println("✔ " + label);
+        else System.err.println("✘ " + label);
+    }
+
     public static void main(String[] args) {
         System.out.println("=== TEST LimitOrderBook COMPLETO ===");
 
-        // --- Test 1: Inserimento BID e ASK ---
+        // Test 1: Inserimento BID e ASK
         setup();
         book.add(new LimitOrder("u1", OrderType.BID, 2, 100));
         book.add(new LimitOrder("u2", OrderType.ASK, 3, 200));
         print("Inserimento BID", book.bestBidPrice() == 100);
         print("Inserimento ASK", book.bestAskPrice() == 200);
 
-        // --- Test 2: Priorità di prezzo (BID) ---
+        // Test 2: Priorità di prezzo BID
         setup();
         book.add(new LimitOrder("u1", OrderType.BID, 2, 100));
         book.add(new LimitOrder("u3", OrderType.BID, 1, 120));
         print("Priorità prezzo BID", book.bestBidPrice() == 120);
 
-        // --- Test 3: Priorità di prezzo (ASK) ---
+        // Test 3: Priorità di prezzo ASK
         setup();
         book.add(new LimitOrder("u2", OrderType.ASK, 3, 200));
         book.add(new LimitOrder("u4", OrderType.ASK, 1, 180));
         print("Priorità prezzo ASK", book.bestAskPrice() == 180);
 
-        // --- Test 4: Estrazione miglior BID ---
+        // Test 4: Estrazione miglior BID 
         setup();
         book.add(new LimitOrder("u3", OrderType.BID, 1, 120));
         LimitOrder bestBid = book.extractBestBid();
         print("Estrazione miglior BID", bestBid != null && bestBid.getPrice() == 120);
 
-        // --- Test 5: Estrazione miglior ASK ---
+        // Test 5: Estrazione miglior ASK 
         setup();
         book.add(new LimitOrder("u4", OrderType.ASK, 1, 180));
         LimitOrder bestAsk = book.extractBestAsk();
         print("Estrazione miglior ASK", bestAsk != null && bestAsk.getPrice() == 180);
 
-        // --- Test 6: Reinserimento residuo ---
+        // Test 6: Reinserimento residuo 
         setup();
         LimitOrder original = new LimitOrder("res", OrderType.ASK, 5, 500);
         book.add(original);
         book.reinsertRemaining(original, 2);
         print("Reinserimento residuo", book.bestAskPrice() == 500);
 
-        // --- Test 7: Cancellazione valida ---
+        // Test 7: Cancellazione valida 
         setup();
         LimitOrder cancelable = new LimitOrder("bob", OrderType.BID, 1, 300);
         book.add(cancelable);
         boolean cancelled = book.cancel(cancelable.getId(), "bob");
-        print("Cancellazione esistente", cancelled);
+        print("Cancellazione valida", cancelled);
 
-        // --- Test 8: Cancellazione fallita ---
+        // Test 8: Cancellazione fallita 
         setup();
         boolean notFound = !book.cancel(999999L, "nonexistent");
-        print("Cancellazione inesistente", notFound);
+        print("Cancellazione fallita", notFound);
 
-        // --- Test 9: Time-priority su stesso prezzo ---
+        // Test 9: Time-priority su stesso prezzo 
         setup();
         LimitOrder first = new LimitOrder("t1", OrderType.ASK, 1, 1000);
         sleep(10);
@@ -76,7 +88,7 @@ public class TestLimitOrderBook {
         LimitOrder pulled = book.extractBestAsk();
         print("Time-priority ASK", pulled.getOwnerUsername().equals("t1"));
 
-        // --- Test 10: Thread safety add+cancel ---
+        // Test 10: Thread safety add + cancel 
         setup();
         AtomicBoolean safe = new AtomicBoolean(true);
         Thread t1 = new Thread(() -> {
@@ -102,18 +114,5 @@ public class TestLimitOrderBook {
             safe.set(false);
         }
         print("Thread safety base", safe.get());
-    }
-
-    private static void setup() {
-        book = new LimitOrderBook();
-    }
-
-    private static void sleep(int ms) {
-        try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
-    }
-
-    private static void print(String label, boolean result) {
-        if (result) System.out.println("✔ " + label);
-        else System.err.println("✘ " + label);
     }
 }

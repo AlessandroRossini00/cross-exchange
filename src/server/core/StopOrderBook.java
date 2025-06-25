@@ -22,7 +22,11 @@ import java.util.TreeMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * StopOrderBook: storage e gestione degli StopOrder usando solo TreeMap e ArrayDeque.
+ * Gestisce l'inserimento, l'attivazione e la cancellazione degli StopOrder.
+ * Gli StopOrder sono mantenuti in due mappe TreeMap:
+ * bids: per gli ordini di tipo BID, ordinati per stopPrice crescente
+ * asks: per gli ordini di tipo ASK, ordinati per stopPrice crescente
+ * Ciascun prezzo mappa una coda FIFO di StopOrder (ArrayDeque).
  */
 public class StopOrderBook {
     private final TreeMap<Integer, Deque<StopOrder>> bids = new TreeMap<>();
@@ -44,55 +48,53 @@ public class StopOrderBook {
         this.notifier = notifier;
     }
 
-    /** Aggiunge uno StopOrder al book. */
-    public void add(StopOrder stop) {
-        lock.lock();
-        try {
-            TreeMap<Integer, Deque<StopOrder>> map = (stop.getType() == OrderType.BID ? bids : asks);
-            Deque<StopOrder> queue = map.computeIfAbsent(stop.getStopPrice(), p -> new ArrayDeque<>());
-            queue.addLast(stop);
-        } finally {
-            lock.unlock();
+    /**
+     * Inserisce uno StopOrder nella struttura dati.
+     * Ogni StopOrder è accodato nel livello di prezzo corrispondente al proprio stopPrice.
+     */
+    public synchronized void add(StopOrder stop) {
+        TreeMap<Integer, Deque<StopOrder>> map = (stop.getType() == OrderType.BID ? bids : asks);
+        int price = stop.getStopPrice();
+        Deque<StopOrder> queue = map.get(price);
+        if (queue == null) {
+            queue = new ArrayDeque<StopOrder>();
+            map.put(price, queue);
         }
+        queue.addLast(stop);
     }
 
     /**
      * Cancella uno StopOrder tramite ID e username, scorrendo le code.
      * Ritorna true se cancellato, false altrimenti.
      */
-    public boolean cancel(long orderId, String username) {
-        lock.lock();
-        try {
-            // Cerca in bids
-            for (Iterator<Entry<Integer, Deque<StopOrder>>> it = bids.entrySet().iterator(); it.hasNext(); ) {
-                Entry<Integer, Deque<StopOrder>> entry = it.next();
-                Deque<StopOrder> queue = entry.getValue();
-                for (Iterator<StopOrder> qit = queue.iterator(); qit.hasNext(); ) {
-                    StopOrder so = qit.next();
-                    if (so.getId() == orderId && so.getOwnerUsername().equals(username)) {
-                        qit.remove();
-                        if (queue.isEmpty()) it.remove();
-                        return true;
-                    }
+    public synchronized boolean cancel(long orderId, String username) {
+        // Cerca in bids
+        for (Iterator<Entry<Integer, Deque<StopOrder>>> it = bids.entrySet().iterator(); it.hasNext(); ) {
+            Entry<Integer, Deque<StopOrder>> entry = it.next();
+            Deque<StopOrder> queue = entry.getValue();
+            for (Iterator<StopOrder> qit = queue.iterator(); qit.hasNext(); ) {
+                StopOrder so = qit.next();
+                if (so.getId() == orderId && so.getOwnerUsername().equals(username)) {
+                    qit.remove();
+                    if (queue.isEmpty()) it.remove();
+                    return true;
                 }
             }
-            // Cerca in asks
-            for (Iterator<Entry<Integer, Deque<StopOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
-                Entry<Integer, Deque<StopOrder>> entry = it.next();
-                Deque<StopOrder> queue = entry.getValue();
-                for (Iterator<StopOrder> qit = queue.iterator(); qit.hasNext(); ) {
-                    StopOrder so = qit.next();
-                    if (so.getId() == orderId && so.getOwnerUsername().equals(username)) {
-                        qit.remove();
-                        if (queue.isEmpty()) it.remove();
-                        return true;
-                    }
-                }
-            }
-            return false;
-        } finally {
-            lock.unlock();
         }
+            // Cerca in asks
+        for (Iterator<Map.Entry<Integer, Deque<StopOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Deque<StopOrder>> entry = it.next();
+            Deque<StopOrder> queue = entry.getValue();
+            for (Iterator<StopOrder> qit = queue.iterator(); qit.hasNext(); ) {
+                StopOrder so = qit.next();
+                if (so.getId() == orderId && so.getOwnerUsername().equals(username)) {
+                    qit.remove();
+                    if (queue.isEmpty()) it.remove();
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -103,29 +105,30 @@ public class StopOrderBook {
         List<StopOrder> toActivate = new ArrayList<>();
         lock.lock();
         try {
-            // Trigger bids (stopPrice <= currentPrice)
+            // Attiva tutti i BID con stopPrice ≤ currentPrice
             for (Iterator<Entry<Integer, Deque<StopOrder>>> it = bids.entrySet().iterator(); it.hasNext(); ) {
                 Entry<Integer, Deque<StopOrder>> entry = it.next();
                 if (entry.getKey() <= currentPrice) {
                     toActivate.addAll(entry.getValue());
                     it.remove();
                 } else {
+                    // i prezzi sono ordinati -> possiamo uscire
                     break;
                 }
             }
-            // Trigger asks (stopPrice >= currentPrice)
+            // Attiva tutti gli ASK con stopPrice ≥ currentPrice
             for (Iterator<Entry<Integer, Deque<StopOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
                 Entry<Integer, Deque<StopOrder>> entry = it.next();
                 if (entry.getKey() >= currentPrice) {
                     toActivate.addAll(entry.getValue());
                     it.remove();
                 }
-                // non break perché prezzie in ordine crescente
+                // non si fa break perché i prezzi ASK sono in ordine crescente e potremmo trovare altri validi
             }
         } finally {
             lock.unlock();
         }
-        // Esecuzione e notifiche fuori dal lock
+        // Converte ogni StopOrder in MarketOrder, esegue il matching e notifica i client
         for (StopOrder so : toActivate) {
             MarketOrder mkt = new MarketOrder(so.getOwnerUsername(), so.getType(), so.getSize());
             List<Trade> trades = matching.matchMarketOrder(mkt);
@@ -136,6 +139,9 @@ public class StopOrderBook {
         }
     }
 
+    /**
+     * Costruisce una notifica JSON e la invia tramite UDP al client corrispondente.
+     */
     private void sendNotification(String username, List<Trade> trades) {
         Map<String, Object> payload = Map.of(
             "notification", "closedTrades",
@@ -143,6 +149,7 @@ public class StopOrderBook {
         );
         String json = JsonUtils.toJson(payload);
         var user = userStore.getByUsername(username);
-        if (user != null) notifier.notify(user, json);
+        if (user != null) 
+            notifier.notify(user, json);
     }
 }

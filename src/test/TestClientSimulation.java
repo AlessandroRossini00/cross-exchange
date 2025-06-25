@@ -6,13 +6,17 @@ import shared.Response;
 import java.util.concurrent.*;
 import java.util.*;
 
+/*
+ * Simula il comportamento reale di più client che si connettono contemporaneamente
+ * al server CROSS, effettuando una sequenza di operazioni.
+ */
 public class TestClientSimulation {
-    private static final int NUM_CLIENTS = 20; // Numero totale di client simulati (thread concorrenti)
+    // Numero totale di client simulati
+    private static final int NUM_CLIENTS = 20;
 
     public static void main(String[] args) throws InterruptedException {
         System.out.println("=== TEST Full Simulation Client-Server ===");
 
-        // Pool con un thread per ogni client simulato
         ExecutorService executor = Executors.newFixedThreadPool(NUM_CLIENTS);
         List<Future<Boolean>> results = new ArrayList<>();
 
@@ -22,8 +26,10 @@ public class TestClientSimulation {
             results.add(executor.submit(() -> simulateClient(id)));
         }
 
-        executor.shutdown(); // non accetta più nuove richieste
-        executor.awaitTermination(30, TimeUnit.SECONDS); // aspetta completamento entro 30 secondi
+        // non accetta più nuove richieste
+        executor.shutdown(); 
+        // aspetta completamento entro 30 secondi
+        executor.awaitTermination(30, TimeUnit.SECONDS); 
 
         // Verifica che tutti i client abbiano terminato con successo
         boolean allPassed = results.stream().allMatch(future -> {
@@ -42,7 +48,7 @@ public class TestClientSimulation {
     }
 
     private static boolean simulateClient(int id) {
-        // Ogni client ha username, password e porta UDP distinti
+
         String username = "user" + id;
         String password = "p" + id;
         String newPassword = "new" + password;
@@ -52,67 +58,67 @@ public class TestClientSimulation {
         try {
             client.connect();
 
-            // 1. Registrazione (accetta anche se già registrato)
+            // Test 1: registrazione
             Response r1 = client.register(username, password);
             if (r1.getResponse() != 100 && r1.getResponse() != 102)
                 return error("[" + username + "] Register fallito");
             Thread.sleep(100); // ritardo per simulare uso reale
 
-            // 2. Login
+            // Test 2: login
             Response r2 = client.login(username, password);
             if (r2.getResponse() != 100)
                 return error("[" + username + "] Login fallito");
             Thread.sleep(100);
 
-            // 3. Inserimento ordine BID
+            // Test 3: inserimento ordine BID
             Response r3 = client.insertLimitOrder("bid", 1, 1000 + id);
             if (r3.getResponse() != 100)
                 return error("[" + username + "] insertLimitOrder fallito");
             Thread.sleep(100);
 
-            // 4. Inserimento ordine ASK
+            // Test 4: inserimento ordine ASK
             Response r4 = client.insertLimitOrder("ask", 1, 2000 + id);
             if (r4.getResponse() != 100)
                 return error("[" + username + "] insertLimitOrder (ask) fallito");
             Thread.sleep(100);
 
-            // 5. Inserimento StopOrder (che diventerà MarketOrder se il prezzo raggiunge la soglia)
+            // Test 5: inserimento StopOrder (che diventerà MarketOrder se il prezzo raggiunge la soglia)
             Response r5 = client.insertStopOrder("bid", 1, 1500);
             if (r5.getResponse() != 100)
                 return error("[" + username + "] insertStopOrder fallito");
             Thread.sleep(100);
 
-            // 6. MarketOrder → può non trovare controparti
+            // Test 6: MarketOrder, può non trovare controparti
             Response r6 = client.insertMarketOrder("bid", 1);
             if (r6.getResponse() != 100 && r6.getResponse() != -1)
                 return error("[" + username + "] insertMarketOrder risposta inattesa");
             Thread.sleep(100);
 
-            // 7. Richiesta storico prezzi (candlestick)
+            // Test 7: richiesta storico dei prezzi
             Response r7 = client.getPriceHistory("062025");
             if (r7.getResponse() != 100)
                 return error("[" + username + "] getPriceHistory fallito");
             Thread.sleep(100);
 
-            // 8. Logout (obbligatorio prima del cambio password)
+            // Test 8: logout
             Response r9 = client.logout(username);
             if (r9.getResponse() != 100)
                 return error("[" + username + "] Logout fallito");
             Thread.sleep(100);
 
-            // 9. Cambio password (consentito solo se disconnessi)
+            // Test 9: Cambio password (consentito solo se disconnessi)
             Response r10 = client.updateCredentials(username, password, newPassword);
             if (r10.getResponse() != 100 && r10.getResponse() != 103)
                 return error("[" + username + "] Cambio password fallito (codice " + r10.getResponse() + ")");
             Thread.sleep(100);
 
-            // 10. Login con nuova password
+            // Test 10: login con nuova password
             Response r11 = client.login(username, newPassword);
             if (r11.getResponse() != 100)
                 return error("[" + username + "] Login con nuova password fallito");
             Thread.sleep(100);
 
-            // 11. Flood test: 5 richieste rapide a getPriceHistory
+            // Test 11: flooding test, 5 richieste rapide a getPriceHistory
             for (int i = 0; i < 5; i++) {
                 Response rFlood = client.getPriceHistory("062025");
                 if (rFlood.getResponse() != 100)
@@ -120,7 +126,7 @@ public class TestClientSimulation {
             }
             Thread.sleep(100);
 
-            client.close(); // chiusura connessione TCP
+            client.close();
             return true;
 
         } catch (Exception e) {

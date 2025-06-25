@@ -14,12 +14,14 @@ public class Trade {
     private final int size;
     private final long timestamp;
 
-    public Trade(long buyOrderId,
-                 long sellOrderId,
-                 String buyerUsername,
-                 String sellerUsername,
-                 int price,
-                 int size) {
+    public Trade(
+        long buyOrderId,
+        long sellOrderId,
+        String buyerUsername,
+        String sellerUsername,
+        int price,
+        int size
+    ) {
         this.buyOrderId = buyOrderId;
         this.sellOrderId = sellOrderId;
         this.buyerUsername = buyerUsername;

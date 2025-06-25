@@ -2,14 +2,14 @@ package test.client;
 
 import client.CROSSClient;
 import shared.Response;
-// TEST PASSATO
+
 /**
  * Verifica che un client disconnesso venga rimosso dal server
  * e possa riloggare senza errori dopo riavvio connessione.
  */
 public class TestClientDisconnectCleanup {
     public static void main(String[] args) {
-        System.out.println("=== TEST Cleanup alla disconnessione ===");
+        System.out.println("=== TEST cleanup alla disconnessione ===");
 
         try {
             CROSSClient client = new CROSSClient("localhost", 5100, 3000, 6006);
@@ -18,13 +18,12 @@ public class TestClientDisconnectCleanup {
             client.register("ghost", "ghost123");
             client.login("ghost", "ghost123");
 
-            System.out.println("→ Chiudo connessione TCP forzatamente...");
-            client.close(); // chiusura senza logout esplicito
-
+            System.out.println(" Chiudo connessione TCP forzatamente...");
+            // chiusura senza logout esplicito
+            client.close(); 
             // Attendo qualche secondo per consentire cleanup server
             Thread.sleep(1000);
-
-            // Ora riapro la connessione
+            // Riapro la connessione
             CROSSClient newClient = new CROSSClient("localhost", 5100, 3000, 6006);
             newClient.connect();
             Response r = newClient.login("ghost", "ghost123");

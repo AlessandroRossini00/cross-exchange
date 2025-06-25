@@ -11,8 +11,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * CROSSClient unificato: gestisce CLI, richieste e notifiche UDP.
- * Permette anche l'uso programmatico per test automatici.
+ * CROSSClient unificato: gestisce CLI, richieste al server e ricezione notifiche UDP.
+ * Utilizzabile sia interattivamente da linea di comando (runCli) che tramite chiamate programmate per i test.
  */
 public class CROSSClient {
     private final String host;
@@ -34,6 +34,7 @@ public class CROSSClient {
         this.udpPort = udpPort;
     }
 
+    /** Avvia l'interfaccia testuale (CLI) */
     public void runCli() {
         Scanner scanner = new Scanner(System.in);
         printWelcome();
@@ -53,6 +54,7 @@ public class CROSSClient {
         scanner.close();
     }
 
+    /** Inizializza la connessione TCP e apre il socket UDP */
     public void connect() throws IOException {
         tcpSocket = new Socket(host, port);
         tcpSocket.setSoTimeout(timeoutMillis);
@@ -61,18 +63,27 @@ public class CROSSClient {
         udpSocket = new DatagramSocket(udpPort);
         keepListeningUdp = true;
         udpListener = Executors.newSingleThreadExecutor();
-        udpListener.submit(this::listenUdp);
+        udpListener.submit(new Runnable() {
+            public void run() {
+                listenUdp();
+            }
+        });
     }
 
+    /** Chiude tutte le risorse del client */
     public void close() {
         keepListeningUdp = false;
-        if (udpSocket != null && !udpSocket.isClosed()) udpSocket.close();
-        if (udpListener != null) udpListener.shutdownNow();
+        if (udpSocket != null && !udpSocket.isClosed()) 
+            udpSocket.close();
+        if (udpListener != null) 
+            udpListener.shutdownNow();
         try {
-            if (tcpSocket != null) tcpSocket.close();
+            if (tcpSocket != null) 
+                tcpSocket.close();
         } catch (IOException ignored) {}
     }
 
+    /** Invia una richiesta JSON al server e attende una risposta */
     private synchronized Response sendRequest(String op, Map<String, Object> vals) throws IOException {
         String json = JsonUtils.toJson(new Request(op, vals));
         outTcp.write(json);
@@ -83,6 +94,7 @@ public class CROSSClient {
         return JsonUtils.fromJson(respJson, Response.class);
     }
 
+    /** Thread dedicato all'ascolto delle notifiche UDP asincrone */
     private void listenUdp() {
         byte[] buf = new byte[4096];
         while (keepListeningUdp) {
@@ -98,134 +110,187 @@ public class CROSSClient {
         }
     }
 
+    // Metodi pubblici per operazioni del client sul server 
     public Response register(String username, String password) throws IOException {
-        return sendRequest("register", Map.of("username", username, "password", password));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("username", username);
+        vals.put("password", password);
+        return sendRequest("register", vals);
     }
 
     public Response login(String username, String password) throws IOException {
-        return sendRequest("login", Map.of(
-            "username", username,
-            "password", password,
-            "udpAddress", InetAddress.getLocalHost().getHostAddress(),
-            "udpPort", udpPort
-        ));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("username", username);
+        vals.put("password", password);
+        vals.put("udpAddress", InetAddress.getLocalHost().getHostAddress());
+        vals.put("udpPort", udpPort);
+        return sendRequest("login", vals);
     }
 
     public Response logout(String username) throws IOException {
-        return sendRequest("logout", Map.of("username", username));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("username", username);
+        return sendRequest("logout", vals);
     }
 
     public Response updateCredentials(String username, String oldPwd, String newPwd) throws IOException {
-        return sendRequest("updateCredentials", Map.of(
-            "username", username,
-            "old_password", oldPwd,
-            "new_password", newPwd
-        ));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("username", username);
+        vals.put("old_password", oldPwd);
+        vals.put("new_password", newPwd);
+        return sendRequest("updateCredentials", vals);
     }
 
     public Response insertLimitOrder(String type, int size, int price) throws IOException {
-        return sendRequest("insertLimitOrder", Map.of(
-            "type", type,
-            "size", size,
-            "price", price
-        ));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("type", type);
+        vals.put("size", size);
+        vals.put("price", price);
+        return sendRequest("insertLimitOrder", vals);
     }
 
     public Response insertMarketOrder(String type, int size) throws IOException {
-        return sendRequest("insertMarketOrder", Map.of(
-            "type", type,
-            "size", size
-        ));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("type", type);
+        vals.put("size", size);
+        return sendRequest("insertMarketOrder", vals);
     }
 
     public Response insertStopOrder(String type, int size, int price) throws IOException {
-        return sendRequest("insertStopOrder", Map.of(
-            "type", type,
-            "size", size,
-            "price", price
-        ));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("type", type);
+        vals.put("size", size);
+        vals.put("price", price);
+        return sendRequest("insertStopOrder", vals);
     }
 
     public Response cancelOrder(long orderId) throws IOException {
-        return sendRequest("cancelOrder", Map.of("orderId", orderId));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("orderId", orderId);
+        return sendRequest("cancelOrder", vals);
     }
 
     public Response getPriceHistory(String month) throws IOException {
-        return sendRequest("getPriceHistory", Map.of("month", month));
+        Map<String, Object> vals = new HashMap<String, Object>();
+        vals.put("month", month);
+        return sendRequest("getPriceHistory", vals);
     }
 
+    /** CLI per comandi manuali */
     private void parse(String line) {
-        String[] parts = line.split("\\s+");
-        if (parts.length == 0) return;
-        String op = parts[0];
+        try (Scanner parser = new Scanner(line)) {
+            if (!parser.hasNext()) return;
 
-        try {
+            String op = parser.next();
+
             switch (op) {
-                case "register" -> {
-                    if (parts.length < 3) {
-                        System.out.println("Uso: register <username> <password>"); return;
+                case "register": {
+                    if (!parser.hasNext() || !parser.hasNext()) {
+                        System.out.println("Uso: register <username> <password>");
+                        return;
                     }
-                    printResponse(register(parts[1], parts[2]));
+                    String username = parser.next();
+                    String password = parser.next();
+                    printResponse(register(username, password));
+                    break;
                 }
-                case "login" -> {
-                    if (parts.length < 3) {
-                        System.out.println("Uso: login <username> <password>"); return;
+                
+                case "login": {
+                    if (!parser.hasNext() || !parser.hasNext()) {
+                        System.out.println("Uso: login <username> <password>");
+                        return;
                     }
-                    printResponse(login(parts[1], parts[2]));
+                    String username = parser.next();
+                    String password = parser.next();
+                    printResponse(login(username, password));
+                    break;
                 }
-                case "logout" -> {
-                    if (parts.length < 2) {
-                        System.out.println("Uso: logout <username>"); return;
+
+                case "logout": {
+                    if (!parser.hasNext()) {
+                        System.out.println("Uso: logout <username>");
+                        return;
                     }
-                    printResponse(logout(parts[1]));
+                    printResponse(logout(parser.next()));
+                    break;
                 }
-                case "updateCredentials" -> {
-                    if (parts.length < 4) {
-                        System.out.println("Uso: updateCredentials <username> <old_password> <new_password>"); return;
+
+                case "updateCredentials": {
+                    if (!parser.hasNext() || !parser.hasNext() || !parser.hasNext()) {
+                        System.out.println("Uso: updateCredentials <username> <old_password> <new_password>");
+                        return;
                     }
-                    printResponse(updateCredentials(parts[1], parts[2], parts[3]));
+                    printResponse(updateCredentials(parser.next(), parser.next(), parser.next()));
+                    break;
                 }
-                case "insertLimitOrder" -> {
-                    if (parts.length < 4) {
-                        System.out.println("Uso: insertLimitOrder <type> <size> <price>"); return;
+
+                case "insertLimitOrder": {
+                    if (!parser.hasNext() || !parser.hasNextInt() || !parser.hasNextInt()) {
+                        System.out.println("Uso: insertLimitOrder <type> <size> <price>");
+                        return;
                     }
-                    printResponse(insertLimitOrder(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])));
+                    String type = parser.next();
+                    int size = parser.nextInt();
+                    int price = parser.nextInt();
+                    printResponse(insertLimitOrder(type, size, price));
+                    break;
                 }
-                case "insertMarketOrder" -> {
-                    if (parts.length < 3) {
-                        System.out.println("Uso: insertMarketOrder <type> <size>"); return;
+
+                case "insertMarketOrder": {
+                    if (!parser.hasNext() || !parser.hasNextInt()) {
+                        System.out.println("Uso: insertMarketOrder <type> <size>");
+                        return;
                     }
-                    printResponse(insertMarketOrder(parts[1], Integer.parseInt(parts[2])));
+                    String type = parser.next();
+                    int size = parser.nextInt();
+                    printResponse(insertMarketOrder(type, size));
+                    break;
                 }
-                case "insertStopOrder" -> {
-                    if (parts.length < 4) {
-                        System.out.println("Uso: insertStopOrder <type> <size> <price>"); return;
+
+                case "insertStopOrder": {
+                    if (!parser.hasNext() || !parser.hasNextInt() || !parser.hasNextInt()) {
+                        System.out.println("Uso: insertStopOrder <type> <size> <price>");
+                        return;
                     }
-                    printResponse(insertStopOrder(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3])));
+                    String type = parser.next();
+                    int size = parser.nextInt();
+                    int stopPrice = parser.nextInt();
+                    printResponse(insertStopOrder(type, size, stopPrice));
+                    break;
                 }
-                case "cancelOrder" -> {
-                    if (parts.length < 2) {
-                        System.out.println("Uso: cancelOrder <orderId>"); return;
+
+                case "cancelOrder": {
+                    if (!parser.hasNextLong()) {
+                        System.out.println("Uso: cancelOrder <orderId>");
+                        return;
                     }
-                    printResponse(cancelOrder(Long.parseLong(parts[1])));
+                    printResponse(cancelOrder(parser.nextLong()));
+                    break;
                 }
-                case "getPriceHistory" -> {
-                    if (parts.length < 2) {
-                        System.out.println("Uso: getPriceHistory <MMYYYY>"); return;
+
+                case "getPriceHistory": {
+                    if (!parser.hasNext()) {
+                        System.out.println("Uso: getPriceHistory <MMYYYY>");
+                        return;
                     }
-                    printResponse(getPriceHistory(parts[1]));
+                    printResponse(getPriceHistory(parser.next()));
+                    break;
                 }
-                default -> System.out.println("Comando sconosciuto: " + op);
+
+                default:
+                    System.out.println("Comando sconosciuto: " + op);
             }
+
         } catch (NumberFormatException e) {
             System.out.println("Errore di parsing: numero non valido.");
         } catch (IOException e) {
             System.err.println("Errore di comunicazione: " + e.getMessage());
         }
-    }
-
+    } 
+        
+    /** Stampa dei comandi supportati per l'utente CLI */
     private void printWelcome() {
-        System.out.println("=== Benvenuto in CROSS CLI ===");
+        System.out.println("=== CROSS CLI ===");
         System.out.println("Comandi:");
         System.out.println("  register <username> <password>");
         System.out.println("  updateCredentials <username> <old_password> <new_password>");
@@ -239,6 +304,7 @@ public class CROSSClient {
         System.out.println("  exit");
     }
 
+    /** Stampa della risposta ricevuta dal server */
     private void printResponse(Response resp) {
         if (resp == null) return;
         System.out.println("[" + resp.getResponse() + "] " + resp.getErrorMessage());
