@@ -5,7 +5,7 @@ import server.core.order.LimitOrder;
 import server.core.order.OrderType;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-// TODO modificare qualche pezzo di codice
+
 /**
  * Verifica inserimento, estrazione, priorità, cancellazione e thread safety.
  */
@@ -26,7 +26,7 @@ public class TestLimitOrderBook {
     }
 
     public static void main(String[] args) {
-        System.out.println("=== TEST LimitOrderBook COMPLETO ===");
+        System.out.println("TEST : LimitOrderBook");
 
         // Test 1: Inserimento BID e ASK
         setup();

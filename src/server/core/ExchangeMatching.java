@@ -4,7 +4,6 @@ package server.core;
 import server.core.order.LimitOrder;
 import server.core.order.MarketOrder;
 import server.core.order.OrderType;
-import server.core.Trade;
 
 import java.util.ArrayList;
 import java.util.List;

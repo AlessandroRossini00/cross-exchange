@@ -9,7 +9,7 @@ import shared.Response;
  */
 public class TestClientDisconnectCleanup {
     public static void main(String[] args) {
-        System.out.println("=== TEST cleanup alla disconnessione ===");
+        System.out.println("TEST : cleanup alla disconnessione");
 
         try {
             CROSSClient client = new CROSSClient("localhost", 5100, 3000, 6006);
@@ -18,7 +18,7 @@ public class TestClientDisconnectCleanup {
             client.register("ghost", "ghost123");
             client.login("ghost", "ghost123");
 
-            System.out.println(" Chiudo connessione TCP forzatamente...");
+            System.out.println(" Chiudo connessione TCP forzatamente");
             // chiusura senza logout esplicito
             client.close(); 
             // Attendo qualche secondo per consentire cleanup server
@@ -29,7 +29,7 @@ public class TestClientDisconnectCleanup {
             Response r = newClient.login("ghost", "ghost123");
 
             if (r.getResponse() == 100) {
-                System.out.println("✔ Login dopo chiusura forzata OK");
+                System.out.println("✔ Login dopo chiusura forzata");
             } else {
                 System.err.println("✘ Login fallito dopo disconnessione. Codice: " + r.getResponse());
             }

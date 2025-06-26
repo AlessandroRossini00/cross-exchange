@@ -1,8 +1,6 @@
 // server/core/StopOrderBook.java
 package server.core;
 
-import server.core.ExchangeMatching;
-import server.core.Trade;
 import server.core.order.StopOrder;
 import server.core.order.MarketOrder;
 import server.core.order.OrderType;

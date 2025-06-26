@@ -4,7 +4,7 @@ import client.CROSSClient;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.concurrent.*;
-// TODO controllare se Callable va bene
+
 /**
  * Verifica che più StopOrder si attivino in modo sicuro e simultaneo
  * senza perdita o inconsistenza di stato.
@@ -13,7 +13,7 @@ public class TestConcurrentStopOrderActivation {
     private static final int NUM_USERS = 20;
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST StopOrder attivazione concorrente ===");
+        System.out.println("TEST : StopOrder attivazione concorrente");
 
         ExecutorService executor = Executors.newFixedThreadPool(NUM_USERS);
         List<Future<Boolean>> futures = new ArrayList<>();

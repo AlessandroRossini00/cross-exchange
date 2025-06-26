@@ -1,310 +1,58 @@
 [
   {
-    "username": "user11",
-    "passwordHash": "fd3c0294695902520dd3d27bc1db533a00cef9d599936603340e66828ac1b746",
+    "username": "user1",
+    "password": "pass",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6111
+    "udpPort": 6021
   },
   {
-    "username": "user10",
-    "passwordHash": "365803dc6adce3f78836cba82d27d6e2cb528a3f49fb9558356cc18e97d97cef",
+    "username": "mm",
+    "password": "123",
+    "loggedIn": true,
+    "udpAddress": "192.168.1.3",
+    "udpPort": 6000
+  },
+  {
+    "username": "user2",
+    "password": "pass",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6110
+    "udpPort": 6022
   },
   {
-    "username": "user15",
-    "passwordHash": "6e8cb81e30b4745b14ca81c415cee372253291ef421e8c1f38bcae250cbf2b95",
+    "username": "user0",
+    "password": "pass",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6115
+    "udpPort": 6020
   },
   {
-    "username": "user14",
-    "passwordHash": "f52f78ee09f239c99498160bbb73ff4ff86707f9736df5481c413be0a95cd2a2",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6114
-  },
-  {
-    "username": "user13",
-    "passwordHash": "d1d9f73df3025c98bf063d57981fdf0b40ef25e39593c22574b0456caaca2561",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6113
-  },
-  {
-    "username": "user12",
-    "passwordHash": "87e92b120367bfaae9f9bf4db90d5cbf65b9df54c48774c23cbceddd9c355a88",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6112
-  },
-  {
-    "username": "alice",
-    "passwordHash": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589",
+    "username": "al",
+    "password": "123",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
     "udpPort": 6000
   },
   {
-    "username": "ghost",
-    "passwordHash": "99363b26926d2797a6347ca62e2c6636b637f0e6787d00f06e552b1cffa8aa7b",
+    "username": "ale",
+    "password": "123",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6006
-  },
-  {
-    "username": "user19",
-    "passwordHash": "3d9f1efd788f380ce7229d50ea953778ff5cf88d5d6935c4fddf42b91b8989c8",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6119
-  },
-  {
-    "username": "user18",
-    "passwordHash": "5059895fc604d3e207e61c7e97bae66d35e3dc11305da3650a128c5e091948b0",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6118
-  },
-  {
-    "username": "user17",
-    "passwordHash": "3b49fc457c477670b6a70fe904a0c5c6fa838c79a28f35abf586faa236009a90",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6117
-  },
-  {
-    "username": "user16",
-    "passwordHash": "701323c6fbc4bbb7da309e21034eb18610769a37481191d1de5c169501d7c924",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6116
-  },
-  {
-    "username": "user1",
-    "passwordHash": "79f1598b6e98bd11218b87c4bb0f58eda54af144ee4c80d8b86cde5184e5edc0",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6101
-  },
-  {
-    "username": "user2",
-    "passwordHash": "7b074a271e3fab2737babfa876b5755da67883af65272aec4170d3e846697a57",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6102
-  },
-  {
-    "username": "nomatch",
-    "passwordHash": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6001
-  },
-  {
-    "username": "user0",
-    "passwordHash": "17d330de1f4ba6f15d8a09a099d0e3b36ac0d911ddf10c3b22ded489b76b08f7",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6100
-  },
-  {
-    "username": "stop0",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6100
-  },
-  {
-    "username": "stop1",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6101
-  },
-  {
-    "username": "user9",
-    "passwordHash": "73c3f4782374ee5c4de140f8313a8a42d0a3dba37d22da62211675153086f020",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6109
-  },
-  {
-    "username": "user7",
-    "passwordHash": "a853611f7dfef405a118962ca7d2a851d7055496a3530d6a9264e2f76374bb21",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6107
-  },
-  {
-    "username": "trig",
-    "passwordHash": "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6199
-  },
-  {
-    "username": "user8",
-    "passwordHash": "5f8ee4a89808ea3b4a7e222f4eb94da9c50c9857c57afe3a1b6ec1a555098bb5",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6108
-  },
-  {
-    "username": "user5",
-    "passwordHash": "53609183037b0d2d87b10dceb397e5bebf7aea7cde8d328392d80386a8418970",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6105
-  },
-  {
-    "username": "user6",
-    "passwordHash": "dc146e76e326d2e1146c168eba31152e788f6f58aa098bae826a1147a6cb251e",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6106
+    "udpPort": 6000
   },
   {
     "username": "user3",
-    "passwordHash": "57f2e17069a1aa7599af9bb1fdc396d674c1c6cfb4bb6d56ef91ea6ac89c8c20",
+    "password": "pass",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6103
+    "udpPort": 6023
   },
   {
     "username": "user4",
-    "passwordHash": "d8e88f8629fb38124075131870343bd3d03040994147a3336785e3b64852185b",
+    "password": "pass",
     "loggedIn": false,
     "udpAddress": "192.168.1.3",
-    "udpPort": 6104
-  },
-  {
-    "username": "stop13",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6113
-  },
-  {
-    "username": "stop14",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6114
-  },
-  {
-    "username": "stop15",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6115
-  },
-  {
-    "username": "stop16",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6116
-  },
-  {
-    "username": "stop10",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6110
-  },
-  {
-    "username": "stop11",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6111
-  },
-  {
-    "username": "stop12",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6112
-  },
-  {
-    "username": "stop4",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6104
-  },
-  {
-    "username": "stop5",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6105
-  },
-  {
-    "username": "stop2",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6102
-  },
-  {
-    "username": "stop3",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6103
-  },
-  {
-    "username": "stop17",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6117
-  },
-  {
-    "username": "stop8",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6108
-  },
-  {
-    "username": "stop9",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6109
-  },
-  {
-    "username": "stop18",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6118
-  },
-  {
-    "username": "stop6",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6106
-  },
-  {
-    "username": "stop19",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6119
-  },
-  {
-    "username": "stop7",
-    "passwordHash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
-    "loggedIn": false,
-    "udpAddress": "192.168.1.3",
-    "udpPort": 6107
+    "udpPort": 6024
   }
 ]

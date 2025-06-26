@@ -14,7 +14,7 @@ import java.util.List;
  * Verifica attivazione, mancata attivazione, time priority, residui e cancellazioni.
  */
 public class TestStopOrderBook {
-    
+
     private static LimitOrderBook limitBook;
     private static ExchangeMatching matching;
     private static OrderStore orderStore;
@@ -49,7 +49,7 @@ public class TestStopOrderBook {
     }
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST StopOrderBook COMPLETO ===");
+        System.out.println("TEST : StopOrderBook");
 
         // Test 1: Attivazione immediata
         setup();

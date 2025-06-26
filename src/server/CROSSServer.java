@@ -64,7 +64,8 @@ public class CROSSServer {
         this.tcpServer.setRequestHandler(new TcpServer.RequestHandler() {
             @Override
             public void handle(Socket client, Request req, BufferedWriter out) throws IOException {
-                System.out.println("[DEBUG] handleRequest chiamato: " + req.getOperation());
+                // usato per debug
+                // System.out.println("[DEBUG] handleRequest chiamato: " + req.getOperation());
                 handleRequest(client, req, out);
             }
         });
@@ -191,7 +192,8 @@ public class CROSSServer {
 
         // Login tramite UserStore
         int code = userStore.loginUser(username, password, udpAddress, udpPort);
-        System.out.println("Registrato UDP: username=" + username + " → " + udpAddress + ":" + udpPort);
+        // debug
+        //System.out.println("Registrato UDP: username=" + username + " → " + udpAddress + ":" + udpPort);
         Response resp;
         if (code == 100) {
             sessionUser.put(client, username);
@@ -208,11 +210,10 @@ public class CROSSServer {
 
     /** Logout: rimuove sessione e aggiorna stato utente */
     private void handleLogout(Socket client, Map<String,Object> vals, BufferedWriter out) throws IOException {
-        String username = (String) vals.get("username");
-        String session  = sessionUser.get(client);
+        String username = sessionUser.get(client);
         Response resp;
-        if (session == null || !session.equals(username)) {
-            resp = new Response(101, "username/connection mismatch or not logged in", null);
+        if (username == null) {
+            resp = new Response(101, "user not logged in", null);
         } else {
             int code = userStore.logoutUser(username);
             if (code == 100) {
@@ -225,7 +226,7 @@ public class CROSSServer {
         sendResponse(out, resp);
     }
 
-    /** Modifica password solo se utente NON loggato */
+    /** Modifica password solo se utente non loggato */
     private void handleUpdateCredentials(Map<String,Object> vals, BufferedWriter out) throws IOException {
         String username    = (String) vals.get("username");
         String oldPassword = (String) vals.get("old_password");
@@ -328,7 +329,8 @@ public class CROSSServer {
             out.write(json);
             out.newLine();
             out.flush();
-            System.out.println("[RESPONSE] " + json);
+            // usato per debug
+            // System.out.println("[RESPONSE] " + json);
         } catch (IOException e) {
             System.err.println("[ERRORE] Invio risposta fallito: " + e.getMessage());
             throw e;

@@ -13,7 +13,7 @@ import java.util.List;
  */
 public class TestClientRegisterLogin {
     public static void main(String[] args) {
-        System.out.println("=== TEST client registrazione/login ===");
+        System.out.println("TEST : client registrazione/login");
         try {
             CROSSClient client = new CROSSClient("localhost", 5100, 3000, 6000);
             client.connect();
@@ -31,7 +31,7 @@ public class TestClientRegisterLogin {
             print("Cambio password mentre loggato", r3, List.of(104));
 
             // Test 4: logout
-            Response r4 = client.logout("alice");
+            Response r4 = client.logout();
             print("Logout", r4, List.of(100));
 
             // Test 5: cambio password valido (da disconnesso)
@@ -47,7 +47,7 @@ public class TestClientRegisterLogin {
             print("Login con nuova password", r7, List.of(100));
 
             // Test 8: logout
-            Response r8 = client.logout("alice");
+            Response r8 = client.logout();
             print("Logout", r8, List.of(100));
 
             // Test 9: cambio password con la stessa nuova, errore 103

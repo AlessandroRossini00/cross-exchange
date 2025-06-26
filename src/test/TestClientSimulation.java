@@ -15,7 +15,7 @@ public class TestClientSimulation {
     private static final int NUM_CLIENTS = 20;
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST Full Simulation Client-Server ===");
+        System.out.println("TEST : Simulazione Client-Server");
 
         ExecutorService executor = Executors.newFixedThreadPool(NUM_CLIENTS);
         List<Future<Boolean>> results = new ArrayList<>();
@@ -101,7 +101,7 @@ public class TestClientSimulation {
             Thread.sleep(100);
 
             // Test 8: logout
-            Response r9 = client.logout(username);
+            Response r9 = client.logout();
             if (r9.getResponse() != 100)
                 return error("[" + username + "] Logout fallito");
             Thread.sleep(100);

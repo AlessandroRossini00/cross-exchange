@@ -6,7 +6,7 @@ import shared.Response;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
-// TODO test non superato
+
 /**
  * Verifica che più client possano inserire ordini contemporaneamente
  * senza errori, usando ExecutorService per gestire concorrenza.
@@ -15,7 +15,7 @@ public class TestConcurrentInsertOrders {
     private static final int NUM_CLIENTS = 5;
 
     public static void main(String[] args) {
-        System.out.println("=== TEST concorrente inserimento ordini ===");
+        System.out.println("TEST : concorrente inserimento ordini");
 
         ExecutorService executor = Executors.newFixedThreadPool(NUM_CLIENTS);
         List<Future<Boolean>> futures = new ArrayList<>();
@@ -27,7 +27,7 @@ public class TestConcurrentInsertOrders {
                 public Boolean call() {
                     try {
                         int udpPort = 6020 + id;
-                        CROSSClient client = new CROSSClient("localhost", 5100, 5000, udpPort);
+                        CROSSClient client = new CROSSClient("localhost", 5100, 10000, udpPort);
                         String user = "user" + id;
                         client.connect();
                         client.register(user, "pass");

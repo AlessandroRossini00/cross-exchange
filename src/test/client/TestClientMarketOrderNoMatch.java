@@ -5,7 +5,7 @@ import shared.Response;
 
 public class TestClientMarketOrderNoMatch {
     public static void main(String[] args) {
-        System.out.println("=== TEST MarketOrder senza controparti ===");
+        System.out.println("TEST : MarketOrder senza controparti");
 
         try {
             CROSSClient client = new CROSSClient("localhost", 5100, 3000, 6001);

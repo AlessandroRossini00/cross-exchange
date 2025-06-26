@@ -127,9 +127,8 @@ public class CROSSClient {
         return sendRequest("login", vals);
     }
 
-    public Response logout(String username) throws IOException {
+    public Response logout() throws IOException {
         Map<String, Object> vals = new HashMap<String, Object>();
-        vals.put("username", username);
         return sendRequest("logout", vals);
     }
 
@@ -207,11 +206,11 @@ public class CROSSClient {
                 }
 
                 case "logout": {
-                    if (!parser.hasNext()) {
-                        System.out.println("Uso: logout <username>");
+                    if (parser.hasNext()) {
+                        System.out.println("logout non richiede argomenti");
                         return;
                     }
-                    printResponse(logout(parser.next()));
+                    printResponse(logout());
                     break;
                 }
 

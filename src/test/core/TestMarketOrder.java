@@ -23,7 +23,7 @@ public class TestMarketOrder {
         else System.err.println("✘ " + name);
     }
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST MarketOrder COMPLETO ===");
+        System.out.println("TEST : MarketOrder");
 
         // Test 1: BID match immediato
         setup();

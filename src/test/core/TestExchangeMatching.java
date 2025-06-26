@@ -26,7 +26,7 @@ public class TestExchangeMatching {
         else System.err.println("✘ " + label);
     }
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== TEST ExchangeMatching COMPLETO ===");
+        System.out.println("TEST : ExchangeMatching");
 
         // Test 1: Matching diretto 
         setup();
