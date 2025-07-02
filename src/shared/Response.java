@@ -1,12 +1,10 @@
-// shared/Response.java
 package shared;
 
 /**
  * Rappresenta la risposta JSON inviata dal server al client.   
- * 
- * @param response -> codice numerico (es. 100 = OK, 101 = errore, …).
- * @param errorMessage -> stringa descrittiva in caso di errore.
- * @param data -> dati di ritorno (es. orderId, lista di Trade, …).
+ * response -> codice numerico (es. 100 = OK, 101 = errore, …).
+ * errorMessage -> stringa descrittiva in caso di errore.
+ * data -> dati di ritorno (es. orderId, lista di Trade, …).
  */
 public class Response {
     private int response;

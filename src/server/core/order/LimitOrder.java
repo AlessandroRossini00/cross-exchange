@@ -1,9 +1,6 @@
-// server/core/order/LimitOrder.java
 package server.core.order;
 
-/**
- * Ordine di tipo Limit: ha anche un prezzo limite.
- */
+/** Ordine di tipo Limit: ha anche un prezzo limite. */
 public class LimitOrder extends Order {
     private final int price;
 

@@ -1,13 +1,11 @@
-// shared/Request.java
 package shared;
 
 import java.util.Map;
 
 /**
  * Rappresenta la richiesta JSON inviata dal client al server.
- * 
- * @param operation -> nome dell’operazione (“register”, “login”, “insertLimitOrder”, ecc.)
- * @param values -> mappa dei parametri specifici (username, password, size, price, ecc.)
+ * operation -> nome dell’operazione (“register”, “login”, “insertLimitOrder”, ecc.)
+ * values -> mappa dei parametri specifici (username, password, size, price, ecc.)
  */
 public class Request {
     private String operation;

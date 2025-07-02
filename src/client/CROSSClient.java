@@ -1,4 +1,3 @@
-// client/CROSSClient.java
 package client;
 
 import shared.JsonUtils;

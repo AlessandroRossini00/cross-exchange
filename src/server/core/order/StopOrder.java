@@ -1,9 +1,6 @@
-// server/core/order/StopOrder.java
 package server.core.order;
 
-/**
- * Ordine Stop: rimane inattivo finché il prezzo di mercato non raggiunge stopPrice.
- */
+/** Ordine Stop: rimane inattivo finché il prezzo di mercato non raggiunge stopPrice. */
 public class StopOrder extends Order {
     private final int stopPrice;
 

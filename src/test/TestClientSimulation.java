@@ -22,8 +22,13 @@ public class TestClientSimulation {
 
         // Avvia ogni client in un thread separato
         for (int i = 0; i < NUM_CLIENTS; i++) {
-            final int id = i;
-            results.add(executor.submit(() -> simulateClient(id)));
+            final int id = i; // Necessario per la classe anonima
+            results.add(executor.submit(new Callable<Boolean>() {
+                @Override
+                public Boolean call() throws Exception {
+                    return simulateClient(id);
+                }
+            }));
         }
 
         // non accetta più nuove richieste
@@ -32,13 +37,18 @@ public class TestClientSimulation {
         executor.awaitTermination(30, TimeUnit.SECONDS); 
 
         // Verifica che tutti i client abbiano terminato con successo
-        boolean allPassed = results.stream().allMatch(future -> {
+        boolean allPassed = true;
+        for (Future<Boolean> future : results) {
             try {
-                return future.get();
+                if (!future.get()) {
+                    allPassed = false;
+                    break;
+                }
             } catch (Exception e) {
-                return false;
+                allPassed = false;
+                break;
             }
-        });
+        }
 
         if (allPassed) {
             System.out.println("✔ Tutti i client hanno eseguito correttamente le operazioni");
@@ -49,7 +59,7 @@ public class TestClientSimulation {
 
     private static boolean simulateClient(int id) {
 
-        String username = "user" + id;
+        String username = "userSuperPower" + id;
         String password = "p" + id;
         String newPassword = "new" + password;
         int udpPort = 6100 + id;

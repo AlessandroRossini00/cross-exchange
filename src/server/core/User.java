@@ -1,9 +1,6 @@
-// server/core/User.java
 package server.core;
 
-/**
- * Rappresenta un utente registrato su CROSS
- */
+/** Rappresenta un utente registrato su CROSS */
 public class User {
     private String username;
     private String password;

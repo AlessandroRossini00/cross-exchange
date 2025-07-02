@@ -1,4 +1,3 @@
-// server/network/TcpServer.java
 package server.network;
 
 import shared.JsonUtils;
@@ -15,11 +14,11 @@ import java.util.concurrent.ExecutorService;
 
 /**
  * Gestisce connessioni TCP in parallelo usando un pool di thread.
- * Riceve richieste JSON (Request), e invoca un handler esterno per elaborarle.
+ * Riceve richieste JSON (Request) e invoca un handler esterno per elaborarle.
  * Ogni riga rappresenta una richiesta.
  */
 public class TcpServer {
-     // Interfaccia per gestire ogni richiesta in arrivo (iniettata dall'esterno)
+     // Interfaccia per gestire ogni richiesta in arrivo
     public interface RequestHandler {
         void handle(Socket client, Request req, BufferedWriter out) throws IOException;
     }
@@ -36,9 +35,7 @@ public class TcpServer {
     private RequestHandler requestHandler;
     private CleanupHandler cleanupHandler;
 
-    /**
-     * riceve un ExecutorService esterno per flessibilità di configurazione.
-     */
+    /** riceve un ExecutorService esterno per flessibilità di configurazione. */
     public TcpServer(int port, ExecutorService executor) {
         this.port = port;
         this.pool = executor;

@@ -1,4 +1,3 @@
-// server/CROSSServer.java
 package server;
 
 import server.core.ExchangeMatching;
@@ -36,7 +35,7 @@ public class CROSSServer {
     private final UserStore userStore;
     private final OrderStore orderStore;
     private final TcpServer tcpServer;
-    private final UdpNotifier notifier;
+    private final UdpNotifier udpNotifier;
 
     // Mappa che tiene traccia dell'utente loggato su ciascun socket
     private final Map<Socket, String> sessionUser = new ConcurrentHashMap<>();
@@ -50,15 +49,15 @@ public class CROSSServer {
         OrderStore orderStore,
         UserStore userStore,
         TcpServer tcpServer,
-        UdpNotifier notifier
+        UdpNotifier udpNotifier
     ) {
         this.exchangeMatching = exchangeMatching;
         this.limitBook = limitBook;
-        this.stopBook = new StopOrderBook(exchangeMatching, orderStore, userStore, notifier);
+        this.stopBook = new StopOrderBook(exchangeMatching, orderStore, userStore, udpNotifier);
         this.orderStore = orderStore;
         this.userStore = userStore;
         this.tcpServer = tcpServer;
-        this.notifier = notifier;
+        this.udpNotifier = udpNotifier;
 
         // Imposta l'handler TCP per ricevere richieste JSON
         this.tcpServer.setRequestHandler(new TcpServer.RequestHandler() {
@@ -79,7 +78,7 @@ public class CROSSServer {
         });
     }
 
-    /** Avvia il server TCP (bloccante). */
+    /** Avvia il server TCP. */
     public void start() {
         tcpServer.start();
     }
@@ -267,7 +266,7 @@ public class CROSSServer {
             limitBook.add(order);
         } else {
             orderStore.appendExecutedOrder(trades);
-            notifier.notifyMultiple(trades, "limit");
+            udpNotifier.notifyMultiple(trades, "limit");
             lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
             stopBook.activate(lastExecutionPrice);
         }
@@ -286,7 +285,7 @@ public class CROSSServer {
             return;
         }
         orderStore.appendExecutedOrder(trades);
-        notifier.notifyMultiple(trades, "market");
+        udpNotifier.notifyMultiple(trades, "market");
         lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
         stopBook.activate(lastExecutionPrice);
         sendResponse(out, new Response(100, "", Map.of("orderId", mkt.getId())));

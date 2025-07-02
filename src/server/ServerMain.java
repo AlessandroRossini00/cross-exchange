@@ -1,4 +1,3 @@
-// server/ServerMain.java
 package server;
 
 import server.core.ExchangeMatching;
@@ -11,15 +10,13 @@ import server.persistence.UserStore;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
-import java.util.Properties;
 
+import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Carica la config, inizializza componenti e avvia CROSSServer.
- */
+/** Carica la config, inizializza e avvia CROSSServer. */
 public class ServerMain {
     public static void main(String[] args) {
         // Carico configurazione
@@ -44,8 +41,8 @@ public class ServerMain {
         orderStore.loadHistory();
 
         // Creo LimitOrderBook e motore di matching
-        LimitOrderBook limitBook = new LimitOrderBook();
-        ExchangeMatching exchangeMatching = new ExchangeMatching(limitBook);
+        LimitOrderBook limitOrderBook = new LimitOrderBook();
+        ExchangeMatching exchangeMatching = new ExchangeMatching(limitOrderBook);
 
         // Configuro servizi di rete
         TcpServer tcpServer = new TcpServer(tcpPort, Executors.newFixedThreadPool(threadPoolSize));
@@ -54,7 +51,7 @@ public class ServerMain {
         // Creo e avvio CROSSServer
         CROSSServer server = new CROSSServer(
             exchangeMatching,
-            limitBook,
+            limitOrderBook,
             orderStore,
             userStore,
             tcpServer,
@@ -63,33 +60,39 @@ public class ServerMain {
 
         // Scheduling persistenza periodica
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-        scheduler.scheduleAtFixedRate(() -> {
-            try {
-                userStore.saveUsers();
-                orderStore.saveHistory();
-            } catch (Exception e) {
-                System.err.println("Errore persistenza: " + e.getMessage());
+        scheduler.scheduleAtFixedRate(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    userStore.saveUsers();
+                    orderStore.saveHistory();
+                } catch (Exception e) {
+                    System.err.println("Errore persistenza: " + e.getMessage());
+                }
             }
         }, persistInterval, persistInterval, TimeUnit.MINUTES);
 
         // Shutdown per chiusura pulita
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("Shutting down server...");
-            // Ferma il server TCP
-            tcpServer.stop();
-            // Ferma il scheduler
-            scheduler.shutdown();
-            try {
-                if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
-                    System.err.println("Scheduler non terminato in tempo");
+        Runtime.getRuntime().addShutdownHook(new Thread() {
+            @Override
+            public void run() {
+                System.out.println("Chiusura del server");
+                // Ferma il server TCP
+                tcpServer.stop();
+                // Ferma il scheduler
+                scheduler.shutdown();
+                try {
+                    if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
+                        System.err.println("Scheduler non terminato in tempo");
+                    }
+                    // Persistenza finale
+                    userStore.saveUsers();
+                    orderStore.saveHistory();
+                } catch (Exception e) {
+                    System.err.println("Errore durante shutdown: " + e.getMessage());
                 }
-                // Persistenza finale
-                userStore.saveUsers();
-                orderStore.saveHistory();
-            } catch (Exception e) {
-                System.err.println("Errore during shutdown: " + e.getMessage());
             }
-        }));
+        });
 
         // Avvio il server TCP (bloccante)
         System.out.println("Avvio CROSSServer (TCP port " + tcpPort + ")");

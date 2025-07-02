@@ -1,4 +1,3 @@
-// server/network/UdpNotifier.java
 package server.network;
 
 import java.io.IOException;
@@ -26,9 +25,7 @@ public class UdpNotifier {
         this.userStore = userStore;
     }
 
-    /**
-     * Invia un messaggio JSON a un singolo utente tramite UDP.
-     */
+    /** Invia un messaggio JSON a un singolo utente tramite UDP. */
     public void notify(User u, String msg) {
         if (u.getUdpAddress() == null) return;
         try {
@@ -43,9 +40,7 @@ public class UdpNotifier {
         }
     }
 
-    /**
-     * Invia una notifica aggregata a tutti gli utenti coinvolti nei Trade.
-     */
+    /** Invia una notifica aggregata a tutti gli utenti coinvolti nei Trade. */
     public void notifyMultiple(List<Trade> trades, String orderType) {
         if (trades.isEmpty()) 
             return;
@@ -73,6 +68,7 @@ public class UdpNotifier {
         }
     }
 
+    /** Crea una mappa di dati per rappresentare un'operazione di trading (trade). */
     private Map<String,Object> createMapForTrade(long orderId, String type, Trade t, String orderType) {
         return Map.of(
             "orderId",   orderId,

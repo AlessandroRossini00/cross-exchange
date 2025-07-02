@@ -1,4 +1,3 @@
-// client/ClientMain.java
 package client;
 
 import java.io.FileInputStream;
@@ -15,7 +14,6 @@ public class ClientMain {
     public static void main(String[] args) {
         Properties props = new Properties();
 
-        // Caricamento configurazione client da file
         try (FileInputStream fis = new FileInputStream("config/client.properties")) {
             props.load(fis);
         } catch (IOException e) {
@@ -23,16 +21,13 @@ public class ClientMain {
             System.exit(1);
         }
 
-        // Estrazione dei parametri con valori di default
         String host = props.getProperty("host", "localhost");
         int port = Integer.parseInt(props.getProperty("port", "5000"));
         int timeoutMillis = Integer.parseInt(props.getProperty("timeoutMillis", "5000"));
         int udpPort = Integer.parseInt(props.getProperty("udpPort", "6000"));
 
-        // Istanziazione del client con i parametri letti da file
         CROSSClient client = new CROSSClient(host, port, timeoutMillis, udpPort);
 
-        // Avvio dell’interfaccia a riga di comando
         client.runCli();
     }
 }

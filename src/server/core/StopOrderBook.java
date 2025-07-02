@@ -1,4 +1,3 @@
-// server/core/StopOrderBook.java
 package server.core;
 
 import server.core.order.StopOrder;
@@ -36,10 +35,12 @@ public class StopOrderBook {
     private final UserStore userStore;
     private final UdpNotifier notifier;
 
-    public StopOrderBook(ExchangeMatching matching,
-                         OrderStore orderStore,
-                         UserStore userStore,
-                         UdpNotifier notifier) {
+    public StopOrderBook(
+        ExchangeMatching matching,
+        OrderStore orderStore,
+        UserStore userStore,
+        UdpNotifier notifier
+    ) {
         this.matching = matching;
         this.orderStore = orderStore;
         this.userStore = userStore;
@@ -79,7 +80,7 @@ public class StopOrderBook {
                 }
             }
         }
-            // Cerca in asks
+        // Cerca in asks
         for (Iterator<Map.Entry<Integer, Deque<StopOrder>>> it = asks.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Deque<StopOrder>> entry = it.next();
             Deque<StopOrder> queue = entry.getValue();
@@ -137,9 +138,7 @@ public class StopOrderBook {
         }
     }
 
-    /**
-     * Costruisce una notifica JSON e la invia tramite UDP al client corrispondente.
-     */
+    /** Costruisce una notifica JSON e la invia tramite UDP al client corrispondente. */
     private void sendNotification(String username, List<Trade> trades) {
         Map<String, Object> payload = Map.of(
             "notification", "closedTrades",

@@ -1,4 +1,3 @@
-// server/persistence/UserStore.java
 package server.persistence;
 
 import com.google.gson.Gson;
@@ -13,9 +12,7 @@ import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.*;
 
-/**
- * Gestisce utenti: register, login, logout, updateCredentials.
- */
+/** Gestisce utenti: register, login, logout, updateCredentials. */
 public class UserStore {
     private static final String USER_FILE = "data/users.json";
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();

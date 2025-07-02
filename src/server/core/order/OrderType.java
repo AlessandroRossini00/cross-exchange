@@ -1,7 +1,6 @@
-// server/core/order/OrderType.java
 package server.core.order;
 
-/** Tipo di ordine: BID (buy) o ASK (sell). */
+/** Tipo di ordine: BID o ASK . */
 public enum OrderType {
     BID,
     ASK

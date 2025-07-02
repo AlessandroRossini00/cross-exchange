@@ -1,4 +1,3 @@
-// server/core/LimitOrderBook.java
 package server.core;
 
 import server.core.order.LimitOrder;
@@ -21,37 +20,27 @@ public class LimitOrderBook implements OrderBook<LimitOrder> {
 
     public LimitOrderBook() { }
 
-    /**
-     * Ritorna true se ci sono ordini di vendita attivi.
-     */
+    /** Ritorna true se ci sono ordini di vendita attivi. */
     public synchronized boolean hasAsks() {
         return !asks.isEmpty();
     }
 
-    /**
-     * Ritorna true se ci sono ordini di acquisto attivi.
-     */
+    /** Ritorna true se ci sono ordini di acquisto attivi. */
     public synchronized boolean hasBids() {
         return !bids.isEmpty();
     }
 
-    /**
-     * Ritorna il miglior prezzo ASK (più basso), oppure null se vuoto.
-     */
+    /** Ritorna il miglior prezzo ASK (più basso), oppure null se vuoto. */
     public synchronized Integer bestAskPrice() {
         return asks.isEmpty() ? null : asks.firstKey();
     }
 
-    /**
-     * Ritorna il miglior prezzo BID (più alto), oppure null se vuoto.
-     */
+    /** Ritorna il miglior prezzo BID (più alto), oppure null se vuoto. */
     public synchronized Integer bestBidPrice() {
         return bids.isEmpty() ? null : bids.firstKey();
     }
 
-    /**
-     * Inserisce un nuovo LimitOrder nel book, in coda FIFO per quel livello di prezzo.
-     */
+    /** Inserisce un nuovo LimitOrder nel book, in coda FIFO per quel livello di prezzo. */
     @Override
     public synchronized void add(LimitOrder order) {
         Map<Integer, Deque<LimitOrder>> target =
@@ -111,8 +100,7 @@ public class LimitOrderBook implements OrderBook<LimitOrder> {
     /**
      * Cancella un ordine specifico dato il suo ID e l'username del proprietario.
      * Cerca prima nei BID e poi negli ASK. Se trovato, lo rimuove.
-     * 
-     * @return true se l'ordine è stato trovato e cancellato, false altrimenti.
+     * true se l'ordine è stato trovato e cancellato, false altrimenti.
      */
     @Override
     public synchronized boolean cancel(long orderId, String username) {

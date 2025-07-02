@@ -1,4 +1,3 @@
-// server/persistence/OrderStore.java
 package server.persistence;
 
 import com.google.gson.Gson;
@@ -29,9 +28,7 @@ public class OrderStore {
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final List<Trade> trades = new ArrayList<>();
  
-    /*
-     * Carica lo storico da data/orders.json (se esiste)
-     */
+    /* Carica lo storico da data/orders.json (se esiste) */
     public void loadHistory() {
         File file = new File(ORDER_FILE);
         if (!file.exists()) 
@@ -41,36 +38,30 @@ public class OrderStore {
             List<Trade> list = gson.fromJson(reader, listType);
             if (list != null) 
                 trades.addAll(list);
-            System.out.println("OrderStore: caricati " + trades.size() + " trade da " + ORDER_FILE);
+            System.out.println("OrderStore: caricati " + trades.size() + " trade ");
         } catch (IOException e) {
             System.err.println("Errore caricamento storico ordini: " + e.getMessage());
         }
     }
 
-    /*
-     * Aggiunge un singolo Trade alla lista (sincronizzato per accesso concorrente)
-     */
+    /** Aggiunge un singolo Trade alla lista (sincronizzato per accesso concorrente) */
     public synchronized void appendExecutedOrder(Trade trade) {
         trades.add(trade);
     }
 
-    /*
-     * Aggiunge una lista di Trade
-     */
+    /** Aggiunge una lista di Trade */
     public synchronized void appendExecutedOrder(List<Trade> newTrades) {
         trades.addAll(newTrades);
     }
 
-    /*
-     * Salva l’intero storico in formato JSON
-     */
+    /** Salva l’intero storico in formato JSON */
     public synchronized void saveHistory() {
         File dir = new File("data");
         if (!dir.exists()) 
             dir.mkdirs();
         try (FileWriter writer = new FileWriter(ORDER_FILE)) {
             gson.toJson(trades, writer);
-            System.out.println("OrderStore: salvati " + trades.size() + " trade in " + ORDER_FILE);
+            System.out.println("OrderStore: salvati " + trades.size() + " trade ");
         } catch (IOException e) {
             System.err.println("Errore salvataggio storico ordini: " + e.getMessage());
         }
@@ -142,9 +133,7 @@ public class OrderStore {
         return result;
     }
 
-    /*
-    * Classe che rappresenta i dati aggregati per un singolo giorno 
-    */
+    /** Classe che rappresenta i dati aggregati per un singolo giorno */
     public static class DailyPriceSummary {
         private final int day;
         private final int open;
