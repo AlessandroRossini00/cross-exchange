@@ -40,13 +40,13 @@ public class ServerMain {
         OrderStore orderStore = new OrderStore();
         orderStore.loadHistory();
 
-        // Creo LimitOrderBook e motore di matching
-        LimitOrderBook limitOrderBook = new LimitOrderBook();
-        ExchangeMatching exchangeMatching = new ExchangeMatching(limitOrderBook);
-
         // Configuro servizi di rete
         TcpServer tcpServer = new TcpServer(tcpPort, Executors.newFixedThreadPool(threadPoolSize));
         UdpNotifier udpNotifier = new UdpNotifier(userStore);
+
+        // Creo LimitOrderBook e motore di matching
+        LimitOrderBook limitOrderBook = new LimitOrderBook();
+        ExchangeMatching exchangeMatching = new ExchangeMatching(limitOrderBook, orderStore, udpNotifier);
 
         // Creo e avvio CROSSServer
         CROSSServer server = new CROSSServer(
@@ -94,7 +94,7 @@ public class ServerMain {
             }
         });
 
-        // Avvio il server TCP (bloccante)
+        // Avvio il server TCP
         System.out.println("Avvio CROSSServer (TCP port " + tcpPort + ")");
         server.start();
     }

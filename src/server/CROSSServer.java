@@ -53,7 +53,7 @@ public class CROSSServer {
     ) {
         this.exchangeMatching = exchangeMatching;
         this.limitBook = limitBook;
-        this.stopBook = new StopOrderBook(exchangeMatching, orderStore, userStore, udpNotifier);
+        this.stopBook = new StopOrderBook(exchangeMatching, userStore);
         this.orderStore = orderStore;
         this.userStore = userStore;
         this.tcpServer = tcpServer;
@@ -265,8 +265,6 @@ public class CROSSServer {
         if (trades.isEmpty()) {
             limitBook.add(order);
         } else {
-            orderStore.appendExecutedOrder(trades);
-            udpNotifier.notifyMultiple(trades, "limit");
             lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
             stopBook.activate(lastExecutionPrice);
         }
@@ -278,14 +276,12 @@ public class CROSSServer {
         String username = sessionUser.get(client);
         OrderType type = ((String) vals.get("type")).equalsIgnoreCase("bid") ? OrderType.BID : OrderType.ASK;
         int size = ((Number) vals.get("size")).intValue();
-        MarketOrder mkt = new MarketOrder(username, type, size);
+        MarketOrder mkt = new MarketOrder(username, type, size, "market");
         List<Trade> trades = exchangeMatching.matchMarketOrder(mkt);
         if (trades.isEmpty()) {
             sendResponse(out, new Response(-1, "market order could not be executed", null));
             return;
         }
-        orderStore.appendExecutedOrder(trades);
-        udpNotifier.notifyMultiple(trades, "market");
         lastExecutionPrice = exchangeMatching.getLastMatchedPrice();
         stopBook.activate(lastExecutionPrice);
         sendResponse(out, new Response(100, "", Map.of("orderId", mkt.getId())));

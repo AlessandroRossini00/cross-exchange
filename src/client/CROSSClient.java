@@ -223,37 +223,49 @@ public class CROSSClient {
                 }
 
                 case "insertLimitOrder": {
-                    if (!parser.hasNext() || !parser.hasNextInt() || !parser.hasNextInt()) {
+                    if (!parser.hasNext()) {
                         System.out.println("Uso: insertLimitOrder <type> <size> <price>");
-                        return;
+                        break;
                     }
                     String type = parser.next();
-                    int size = parser.nextInt();
-                    int price = parser.nextInt();
-                    printResponse(insertLimitOrder(type, size, price));
+                    try {
+                        int size      = parser.nextInt();
+                        int price = parser.nextInt();
+                        printResponse(insertLimitOrder(type, size, price));
+                    } catch (Exception e) {
+                        System.out.println("Uso: insertLimitOrder <type> <size> <price>");
+                    }
                     break;
                 }
 
                 case "insertMarketOrder": {
-                    if (!parser.hasNext() || !parser.hasNextInt()) {
+                    if (!parser.hasNext()) {
                         System.out.println("Uso: insertMarketOrder <type> <size>");
-                        return;
+                        break;
                     }
                     String type = parser.next();
-                    int size = parser.nextInt();
-                    printResponse(insertMarketOrder(type, size));
+                    try {
+                        int size      = parser.nextInt();
+                        printResponse(insertMarketOrder(type, size));
+                    } catch (Exception e) {
+                        System.out.println("Uso: insertMarketOrder <type> <size>");
+                    }
                     break;
                 }
 
                 case "insertStopOrder": {
-                    if (!parser.hasNext() || !parser.hasNextInt() || !parser.hasNextInt()) {
+                    if (!parser.hasNext()) {
                         System.out.println("Uso: insertStopOrder <type> <size> <price>");
-                        return;
+                        break;
                     }
                     String type = parser.next();
-                    int size = parser.nextInt();
-                    int stopPrice = parser.nextInt();
-                    printResponse(insertStopOrder(type, size, stopPrice));
+                    try {
+                        int size      = parser.nextInt();
+                        int stopPrice = parser.nextInt();
+                        printResponse(insertStopOrder(type, size, stopPrice));
+                    } catch (Exception e) {
+                        System.out.println("Uso: insertStopOrder <type> <size> <price>");
+                    }
                     break;
                 }
 
@@ -293,7 +305,7 @@ public class CROSSClient {
         System.out.println("  register <username> <password>");
         System.out.println("  updateCredentials <username> <old_password> <new_password>");
         System.out.println("  login <username> <password>");
-        System.out.println("  logout <username>");
+        System.out.println("  logout ");
         System.out.println("  insertLimitOrder <type> <size> <price>");
         System.out.println("  insertMarketOrder <type> <size>");
         System.out.println("  insertStopOrder <type> <size> <price>");

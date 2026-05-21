@@ -2,8 +2,15 @@ package server.core.order;
 
 /** Ordine Market: eseguito immediatamente contro il miglior livello opposto. */
 public class MarketOrder extends Order {
-    public MarketOrder(String ownerUsername, OrderType type, int size) {
+    private final String orderType;
+
+    public MarketOrder(String ownerUsername, OrderType type, int size, String orderType) {
         super(ownerUsername, type, size);
+        this.orderType = orderType;
+    }
+
+    public String getOrderType() {
+        return orderType;
     }
 
     @Override

@@ -1,73 +1,42 @@
 package server.core;
 
-/**
- * Rappresenta un match avvenuto tra due ordini.
- * Contiene buyerUsername e sellerUsername per le notifiche e lo storico.
- */
+import java.time.Instant;
+
 public class Trade {
-    private final long buyOrderId;
-    private final long sellOrderId;
-    private final String buyerUsername;
-    private final String sellerUsername;
-    private final int price;
-    private final int size;
-    private final long timestamp;
+    private long   orderId;
+    private String type;
+    private String orderType;
+    private int    size;
+    private int    price;
+    private long   timestamp;
+    private String buyerUsername;
+    private String sellerUsername;
 
-    public Trade(
-        long buyOrderId,
-        long sellOrderId,
-        String buyerUsername,
-        String sellerUsername,
-        int price,
-        int size
-    ) {
-        this.buyOrderId = buyOrderId;
-        this.sellOrderId = sellOrderId;
-        this.buyerUsername = buyerUsername;
+    public Trade(long orderId,
+                 String type,
+                 String orderType,
+                 int size,
+                 int price,
+                 String buyerUsername,
+                 String sellerUsername) {
+        this.orderId        = orderId;
+        this.type           = type;
+        this.orderType      = orderType;
+        this.size           = size;
+        this.price          = price;
+        this.timestamp      = Instant.now().getEpochSecond();
+        this.buyerUsername  = buyerUsername;
         this.sellerUsername = sellerUsername;
-        this.price = price;
-        this.size = size;
-        this.timestamp = System.currentTimeMillis();
     }
 
-    public long getBuyOrderId() {
-        return buyOrderId;
-    }
-
-    public long getSellOrderId() {
-        return sellOrderId;
-    }
-
-    public String getBuyerUsername() {
-        return buyerUsername;
-    }
-
-    public String getSellerUsername() {
-        return sellerUsername;
-    }
-
-    public int getPrice() {
-        return price;
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    @Override
-    public String toString() {
-        return "Trade{" +
-               "buyOrderId=" + buyOrderId +
-               ", sellOrderId=" + sellOrderId +
-               ", buyer='" + buyerUsername + '\'' +
-               ", seller='" + sellerUsername + '\'' +
-               ", price=" + price +
-               ", size=" + size +
-               ", timestamp=" + timestamp +
-               '}';
-    }
+    public long   getOrderId()        { return orderId; }
+    public String getType()           { return type; }
+    public String getOrderType()      { return orderType; }
+    public int    getSize()           { return size; }
+    public int    getPrice()          { return price; }
+    public long   getTimestamp()      { return timestamp; }
+    public String getBuyerUsername()  { return buyerUsername; }
+    public String getSellerUsername() { return sellerUsername; }
 }
+
+

@@ -10,7 +10,7 @@ public abstract class Order {
     private static final AtomicLong ID_GENERATOR = new AtomicLong(1000);
 
     private final long id;
-    private final String ownerUsername;  // nuovo campo
+    private final String ownerUsername;
     private final OrderType type;
     private final int size;
     private final long timestamp;

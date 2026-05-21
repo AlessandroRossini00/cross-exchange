@@ -23,10 +23,10 @@ public class TestStopOrderBook {
 
     private static void setup() {
         limitBook = new LimitOrderBook();
-        matching = new ExchangeMatching(limitBook);
         orderStore = new OrderStore();
         userStore = new UserStore();
-        stopBook = new StopOrderBook(matching, orderStore, userStore, new UdpNotifier(userStore));
+        matching = new ExchangeMatching(limitBook, orderStore, new UdpNotifier(userStore));
+        stopBook = new StopOrderBook(matching, userStore);
     }
 
     private static boolean tradeExists(String buyer, String seller, int price, int size) {

@@ -44,7 +44,7 @@ public class OrderStore {
         }
     }
 
-    /** Aggiunge un singolo Trade alla lista (sincronizzato per accesso concorrente) */
+    /** Aggiunge un singolo Trade alla lista */
     public synchronized void appendExecutedOrder(Trade trade) {
         trades.add(trade);
     }
@@ -80,7 +80,7 @@ public class OrderStore {
         // Raggruppamento dei trade per giorno
         for (int i = 0; i < trades.size(); i++) {
             Trade t = trades.get(i);
-            Instant ts = Instant.ofEpochMilli(t.getTimestamp());
+            Instant ts = Instant.ofEpochSecond(t.getTimestamp());
             LocalDate date = ts.atZone(ZoneOffset.UTC).toLocalDate();
             if (date.getYear() == year && date.getMonthValue() == month) {
                 int day = date.getDayOfMonth();
